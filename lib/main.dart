@@ -1,0 +1,51 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app_state.dart';
+import 'data/models.dart';
+import 'screens/admin/admin_shell.dart';
+import 'screens/buyer/buyer_shell.dart';
+import 'screens/common/auth.dart';
+import 'screens/common/welcome.dart';
+import 'screens/seller/seller_gate.dart';
+import 'theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final state = await AppState.load();
+  runApp(ShweZayApp(state: state));
+}
+
+class ShweZayApp extends StatelessWidget {
+  final AppState state;
+  const ShweZayApp({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) => AppScope(
+        state: state,
+        child: MaterialApp(
+          title: 'ShweZay',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: const Root(),
+        ),
+      );
+}
+
+/// Picks the first screen from who is using the app and whether they are signed in.
+class Root extends StatelessWidget {
+  const Root({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    if (!s.langChosen) return const LanguagePicker();
+    return switch (s.role) {
+      null => const Welcome(),
+      Role.buyer => s.me == null ? const AuthScreen(asSeller: false) : const BuyerShell(),
+      Role.seller => s.myShop == null || s.myShop!.status == SellerStatus.deleted
+          ? const AuthScreen(asSeller: true)
+          : const SellerGate(),
+      Role.admin => s.adminIn ? const AdminShell() : const AdminLogin(),
+    };
+  }
+}

@@ -1,0 +1,732 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'data/catalog.dart';
+import 'data/models.dart';
+import 'data/seed.dart';
+import 'l10n.dart';
+
+/// A message in both languages (returned by actions that can fail).
+class Msg {
+  final String mm, en;
+  const Msg(this.mm, this.en);
+}
+
+enum Role { buyer, seller, admin }
+
+class Quote {
+  final bool local;
+  final int base, extra, cod;
+  const Quote({required this.local, required this.base, required this.extra, required this.cod});
+  int get ship => base + extra;
+  int get total => base + extra + cod;
+  static const free = Quote(local: true, base: 0, extra: 0, cod: 0);
+}
+
+/// The demo OTP / email code. Real SMS comes with the backend.
+const demoCode = '123456';
+
+class AppState extends ChangeNotifier {
+  static const _key = 'shwezay-state-v1';
+  static const version = 1;
+
+  String lang = 'mm';
+  bool langChosen = false;
+  Role? role;
+  String? buyerId;
+  String? sellerId;
+  bool adminIn = false;
+  final Set<String> guideSeen = {};
+
+  List<Buyer> buyers = [];
+  List<Seller> sellers = [];
+  List<Product> products = [];
+  List<Order> orders = [];
+  List<CartLine> cart = [];
+  List<Report> reports = [];
+  List<Invoice> invoices = [];
+  List<String> closedMonths = [];
+  Map<String, int> deletedThisMonth = {};
+  Map<String, Map<String, bool>> adminChecks = {};
+
+  DateTime get now => DateTime.now();
+  String get today => ymd(now);
+  String get month => ym(now);
+  String get prevMonth => ym(DateTime(now.year, now.month - 1, 1));
+
+  // ---------- lookups ----------
+  Buyer? get me => buyers.where((b) => b.id == buyerId).firstOrNull;
+  Seller? get myShop => sellers.where((s) => s.id == sellerId).firstOrNull;
+  Seller? seller(String id) => sellers.where((s) => s.id == id).firstOrNull;
+  Product? product(String id) => products.where((p) => p.id == id).firstOrNull;
+  Order? order(String id) => orders.where((o) => o.id == id).firstOrNull;
+
+  bool visible(Product? p) => p != null && !p.hidden && (seller(p.sellerId)?.live ?? false);
+
+  int get cartCount => cart.where((c) => visible(product(c.productId))).fold(0, (a, c) => a + c.qty);
+
+  List<Order> get myOrders => orders.where((o) => o.buyerId == buyerId).toList();
+  List<Order> shopOrders(String sid) => orders.where((o) => o.sellerId == sid).toList();
+
+  int listedIn(String sid, String m) =>
+      products.where((p) => p.sellerId == sid && p.listed.startsWith(m)).length + (deletedThisMonth['$sid$m'] ?? 0);
+
+  // ---------- persistence ----------
+  static Future<AppState> load() async {
+    final s = AppState();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key);
+      if (raw != null) {
+        s._fromJson(jsonDecode(raw));
+        return s;
+      }
+    } catch (_) {
+      // corrupt or old data: start fresh
+    }
+    s._seed();
+    return s;
+  }
+
+  void _seed() {
+    final d = Seed(now);
+    buyers = d.buyers();
+    sellers = d.sellers();
+    products = d.products();
+    orders = d.orders();
+    reports = d.reports();
+    invoices = d.invoices();
+    cart = d.cart();
+    closedMonths = [];
+    deletedThisMonth = {};
+    adminChecks = {};
+  }
+
+  Timer? _saveTimer;
+  void changed() {
+    notifyListeners();
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 300), _save);
+  }
+
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, jsonEncode(_toJson()));
+    } catch (_) {
+      // storage full (large photos): keep working in memory
+    }
+  }
+
+  Map<String, dynamic> _toJson() => {
+        'v': version, 'lang': lang, 'langChosen': langChosen, 'role': role?.name, 'buyerId': buyerId,
+        'sellerId': sellerId, 'adminIn': adminIn, 'guideSeen': guideSeen.toList(),
+        'buyers': buyers.map((e) => e.toJson()).toList(), 'sellers': sellers.map((e) => e.toJson()).toList(),
+        'products': products.map((e) => e.toJson()).toList(), 'orders': orders.map((e) => e.toJson()).toList(),
+        'cart': cart.map((e) => e.toJson()).toList(), 'reports': reports.map((e) => e.toJson()).toList(),
+        'invoices': invoices.map((e) => e.toJson()).toList(), 'closedMonths': closedMonths,
+        'deletedThisMonth': deletedThisMonth, 'adminChecks': adminChecks,
+      };
+
+  void _fromJson(Map<String, dynamic> j) {
+    if (j['v'] != version) throw const FormatException('old data');
+    List<T> list<T>(String k, T Function(Map<String, dynamic>) f) =>
+        (j[k] as List).map((e) => f(Map<String, dynamic>.from(e))).toList();
+    lang = j['lang'] ?? 'mm';
+    langChosen = j['langChosen'] ?? false;
+    role = j['role'] == null ? null : Role.values.byName(j['role']);
+    buyerId = j['buyerId'];
+    sellerId = j['sellerId'];
+    adminIn = j['adminIn'] ?? false;
+    guideSeen.addAll(List<String>.from(j['guideSeen'] ?? []));
+    buyers = list('buyers', Buyer.fromJson);
+    sellers = list('sellers', Seller.fromJson);
+    products = list('products', Product.fromJson);
+    orders = list('orders', Order.fromJson);
+    cart = list('cart', CartLine.fromJson);
+    reports = list('reports', Report.fromJson);
+    invoices = list('invoices', Invoice.fromJson);
+    closedMonths = List<String>.from(j['closedMonths'] ?? []);
+    deletedThisMonth = Map<String, int>.from(j['deletedThisMonth'] ?? {});
+    adminChecks = (j['adminChecks'] as Map? ?? {})
+        .map((k, v) => MapEntry(k as String, Map<String, bool>.from(v as Map)));
+  }
+
+  void resetDemo() {
+    final l = lang;
+    _seed();
+    lang = l;
+    role = null;
+    buyerId = null;
+    sellerId = null;
+    adminIn = false;
+    guideSeen.clear();
+    changed();
+  }
+
+  // ---------- settings ----------
+  void setLang(String l) {
+    lang = l;
+    langChosen = true;
+    changed();
+  }
+
+  void chooseRole(Role? r) {
+    role = r;
+    changed();
+  }
+
+  bool takeGuide(String key) {
+    if (guideSeen.contains(key)) return false;
+    guideSeen.add(key);
+    changed();
+    return true;
+  }
+
+  // ---------- accounts ----------
+  static const _noAccount = Msg('အကောင့်မရှိပါ။ "အကောင့်သစ်ဖွင့်ရန်" ကို နှိပ်ပါ။', 'No account found. Tap "Sign up".');
+  static const _badPw = Msg('စကားဝှက် မှားနေသည်', 'Wrong password');
+  static const _badCode = Msg('ကုဒ် မှားနေသည်', 'Wrong code');
+
+  bool _matches(String phone, String email, {required bool byPhone, required String value}) => byPhone
+      ? phone.isNotEmpty && normPhone(phone) == normPhone(value)
+      : email.isNotEmpty && email.toLowerCase() == value.trim().toLowerCase();
+
+  /// Log in with phone + SMS code, or email + password.
+  Msg? logIn({required bool asSeller, required bool byPhone, required String id, String password = '', String code = ''}) {
+    if (byPhone && asciiDigits(code.trim()) != demoCode) return _badCode;
+    if (asSeller) {
+      final s = sellers.where((x) => x.status != SellerStatus.deleted &&
+          _matches(x.phone, x.email, byPhone: byPhone, value: id)).firstOrNull;
+      if (s == null) return _noAccount;
+      if (!byPhone && s.password != password) return _badPw;
+      sellerId = s.id;
+    } else {
+      final b = buyers.where((x) => _matches(x.phone, x.email, byPhone: byPhone, value: id)).firstOrNull;
+      if (b == null) return _noAccount;
+      if (!byPhone && b.password != password) return _badPw;
+      buyerId = b.id;
+    }
+    changed();
+    return null;
+  }
+
+  Msg? signUp({required bool asSeller, required bool byPhone, required String id, required String name,
+      String owner = '', String password = '', required String code}) {
+    if (asciiDigits(code.trim()) != demoCode) return _badCode;
+    final dup = Msg('ဤ${byPhone ? 'ဖုန်း' : ' email '}ဖြင့် အကောင့်ရှိပြီး။ "ဝင်ရန်" ကို နှိပ်ပါ။',
+        'This ${byPhone ? 'phone' : 'email'} already has an account. Tap "Log in".');
+    final phone = byPhone ? prettyPhone(id) : '';
+    final email = byPhone ? '' : id.trim().toLowerCase();
+    if (asSeller) {
+      if (sellers.any((x) => x.status != SellerStatus.deleted && _matches(x.phone, x.email, byPhone: byPhone, value: id))) {
+        return dup;
+      }
+      final s = Seller(id: 's${DateTime.now().microsecondsSinceEpoch}', name: name.trim(), owner: owner.trim().isEmpty ? name.trim() : owner.trim(),
+          phone: phone, email: email, password: password, joined: month, applied: today, colour: 0xFF0E7A43);
+      sellers.add(s);
+      sellerId = s.id;
+    } else {
+      if (buyers.any((x) => _matches(x.phone, x.email, byPhone: byPhone, value: id))) return dup;
+      final b = Buyer(id: 'b${DateTime.now().microsecondsSinceEpoch}', name: name.trim(), phone: phone, email: email,
+          password: password);
+      buyers.add(b);
+      buyerId = b.id;
+    }
+    changed();
+    return null;
+  }
+
+  void logOut() {
+    if (role == Role.seller) {
+      sellerId = null;
+    } else if (role == Role.admin) {
+      adminIn = false;
+    } else {
+      buyerId = null;
+    }
+    changed();
+  }
+
+  void adminLogIn() {
+    adminIn = true;
+    changed();
+  }
+
+  void deleteBuyerAccount() {
+    final b = me;
+    if (b == null) return;
+    for (final o in orders.where((o) => o.buyerId == b.id)) {
+      if ([OrderStatus.checking, OrderStatus.notFound, OrderStatus.confirmed].contains(o.status)) {
+        o.status = OrderStatus.cancelled;
+        o.log.add(LogEntry(today, 'Cancelled: buyer deleted account'));
+        _restock(o);
+      }
+      o.buyerName = 'Deleted user';
+      o.buyerPhone = '—';
+      o.address = '—';
+      o.buyerRefund = '';
+      o.buyerKpayQr = null;
+      o.buyerWaveQr = null;
+    }
+    buyers.remove(b);
+    cart.clear();
+    buyerId = null;
+    changed();
+  }
+
+  void deleteSellerAccount() {
+    final s = myShop;
+    if (s == null) return;
+    s.status = SellerStatus.deleted;
+    for (final p in products.where((p) => p.sellerId == s.id)) {
+      p.hidden = true;
+    }
+    sellerId = null;
+    changed();
+  }
+
+  void saveBuyerProfile({required String name, required String address, required String city}) {
+    final b = me!;
+    b.name = name;
+    b.address = address;
+    b.city = city;
+    changed();
+  }
+
+  Msg? saveRefundWallets(String kpay, String wave) {
+    if ((kpay.isNotEmpty && !validPhone(kpay)) || (wave.isNotEmpty && !validPhone(wave))) {
+      return const Msg('ဖုန်းနံပါတ်ကို 09 ဖြင့် စပါ', 'Numbers must start with 09');
+    }
+    me!
+      ..refundKpay = kpay.isEmpty ? '' : prettyPhone(kpay)
+      ..refundWave = wave.isEmpty ? '' : prettyPhone(wave);
+    changed();
+    return null;
+  }
+
+  void setRefundQr(bool kpay, String? img) {
+    if (kpay) {
+      me!.refundKpayQr = img;
+    } else {
+      me!.refundWaveQr = img;
+    }
+    changed();
+  }
+
+  // ---------- cart and checkout ----------
+  Msg? addToCart(Product p, int qty, String size, String colour) {
+    if (p.colours.isNotEmpty && colour.isEmpty) return const Msg('အရောင် ရွေးပါ', 'Please choose a colour');
+    if (p.sizes.isNotEmpty && size.isEmpty) return const Msg('အရွယ်အစား ရွေးပါ', 'Please choose a size');
+    final c = cart.where((x) => x.productId == p.id && x.size == size && x.colour == colour).firstOrNull;
+    if (c != null) {
+      c.qty = min(p.stock, c.qty + qty);
+    } else {
+      cart.add(CartLine(productId: p.id, qty: qty, size: size, colour: colour));
+    }
+    changed();
+    return null;
+  }
+
+  void changeCartQty(CartLine c, int d) {
+    c.qty += d;
+    final p = product(c.productId);
+    if (c.qty < 1 || p == null) {
+      cart.remove(c);
+    } else {
+      c.qty = min(c.qty, p.stock);
+    }
+    changed();
+  }
+
+  List<CartLine> cartFor(String sid) =>
+      cart.where((c) => visible(product(c.productId)) && product(c.productId)!.sellerId == sid).toList();
+
+  /// Delivery and COD charges. Null when the seller does not deliver to that city.
+  Quote? quote(Seller s, String city, int qty, PayMethod m, int goods) {
+    final local = city == s.city;
+    if (!local && s.noOtherCities) return null;
+    final base = local ? s.delivery : s.deliveryOther;
+    final extra = max(0, qty - 1) * s.deliveryPerItem;
+    final cod = m == PayMethod.cod
+        ? (s.codPercent ? ((goods * s.codPct / 100) / 50).ceil() * 50 : s.codFee)
+        : 0;
+    return Quote(local: local, base: base, extra: extra, cod: cod);
+  }
+
+  List<PayMethod> payMethods(Seller s, String city, {required bool pickup}) {
+    final w = [if (s.kpay != null) PayMethod.kpay, if (s.wave != null) PayMethod.wave];
+    if (pickup) return [...w, PayMethod.shop];
+    return [...w, if (s.cod && (!s.codLocalOnly || city == s.city)) PayMethod.cod];
+  }
+
+  String _nextOrderId() {
+    final n = orders.map((o) => int.tryParse(o.id.substring(3)) ?? 0).fold(1041, max) + 1;
+    return 'SZ-$n';
+  }
+
+  /// Places one order with one seller. Returns the order, or a message.
+  (Order?, Msg?) placeOrder({required Seller s, required bool pickup, required String city, required String address,
+      required PayMethod method, String? proof, String txn = ''}) {
+    final lines = cartFor(s.id);
+    if (lines.isEmpty) return (null, const Msg('ပစ္စည်းမရှိပါ', 'Nothing to pay for'));
+    if (!pickup && address.trim().isEmpty) return (null, const Msg('လိပ်စာ ထည့်ပါ', 'Please enter your address'));
+    final cash = method == PayMethod.cod || method == PayMethod.shop;
+    if (!cash && proof == null) {
+      return (null, const Msg('ငွေလွှဲ screenshot တင်ပါ', 'Please upload the payment screenshot'));
+    }
+    if (!cash && !RegExp(r'^\d{4,6}$').hasMatch(asciiDigits(txn.trim()))) {
+      return (null, const Msg('Transaction နံပါတ် ၄–၆ လုံး ထည့်ပါ', 'Enter 4 to 6 digits of the transaction number'));
+    }
+    for (final c in lines) {
+      if (product(c.productId)!.stock < c.qty) {
+        return (null, const Msg('လက်ကျန် မလုံလောက်ပါ', 'Not enough stock for an item in your cart'));
+      }
+    }
+    final items = lines.map((c) {
+      final p = product(c.productId)!;
+      p.stock -= c.qty;
+      return OrderItem(productId: p.id, nameMm: p.nameMm, nameEn: p.nameEn, qty: c.qty, price: p.price, size: c.size,
+          colour: c.colour);
+    }).toList();
+    final goods = items.fold(0, (a, x) => a + x.amount);
+    final q = pickup ? Quote.free : quote(s, city, items.fold(0, (a, x) => a + x.qty), method, goods);
+    if (q == null) return (null, const Msg('ဤရောင်းသူသည် ဤမြို့သို့ မပို့ပါ', 'This seller does not deliver to this city'));
+    final b = me!;
+    final o = Order(
+      id: _nextOrderId(), buyerId: b.id, buyerName: b.name, buyerPhone: b.phone.isNotEmpty ? b.phone : b.email,
+      buyerRefund: [if (b.refundKpay.isNotEmpty) 'KBZPay ${b.refundKpay}', if (b.refundWave.isNotEmpty) 'WavePay ${b.refundWave}'].join(' · '),
+      buyerKpayQr: b.refundKpayQr, buyerWaveQr: b.refundWaveQr, sellerId: s.id, items: items, delivery: q.ship,
+      codFee: q.cod, total: goods + q.total, method: method, proof: cash ? null : proof, txn: cash ? '' : asciiDigits(txn.trim()),
+      status: cash ? OrderStatus.confirmed : OrderStatus.checking, pickup: pickup,
+      pickupCode: pickup ? (1000 + Random().nextInt(9000)).toString() : '', city: pickup ? s.city : city,
+      address: pickup ? 'Self-collection: ${s.pickupAddress}' : address.trim(), created: today,
+      log: [LogEntry(today, switch (method) {
+        PayMethod.shop => 'Order placed (self-collection, pay at shop)',
+        PayMethod.cod => 'Order placed (cash on delivery)',
+        PayMethod.kpay => 'Order placed, KBZPay screenshot sent',
+        PayMethod.wave => 'Order placed, WavePay screenshot sent',
+      })],
+    );
+    orders.insert(0, o);
+    cart.removeWhere(lines.contains);
+    if (!pickup) {
+      b.address = address.trim();
+      b.city = city;
+    }
+    changed();
+    return (o, null);
+  }
+
+  void _restock(Order o) {
+    for (final x in o.items) {
+      final p = product(x.productId);
+      if (p != null) p.stock += x.qty;
+    }
+  }
+
+  void setStatus(Order o, OrderStatus st) {
+    o.status = st;
+    o.log.add(LogEntry(today, switch (st) {
+      OrderStatus.confirmed => 'Seller confirmed payment',
+      OrderStatus.notFound => 'Seller could not find the payment',
+      OrderStatus.shipped => o.pickup ? 'Ready for collection' : 'Shipped',
+      OrderStatus.delivered => o.method == PayMethod.cod ? 'Delivered, cash received' : (o.pickup ? 'Collected' : 'Delivered'),
+      OrderStatus.cancelled => 'Cancelled',
+      OrderStatus.checking => 'Checking payment',
+    }));
+    if (st == OrderStatus.cancelled) _restock(o);
+    changed();
+  }
+
+  /// Buyer sends or changes payment proof while the seller has not confirmed yet.
+  Msg? updateProof(Order o, String? newProof, String txn) {
+    final t = asciiDigits(txn.trim());
+    if (!RegExp(r'^\d{4,6}$').hasMatch(t)) return const Msg('Transaction နံပါတ် ၄–၆ လုံး ထည့်ပါ', 'Enter 4 to 6 digits');
+    if (newProof != null) o.proof = newProof;
+    if (o.proof == null) return const Msg('ငွေလွှဲ screenshot တင်ပါ', 'Please upload the payment screenshot');
+    final was = o.status;
+    o.txn = t;
+    o.status = OrderStatus.checking;
+    o.log.add(LogEntry(today, was == OrderStatus.checking ? 'Buyer updated payment proof' : 'Buyer sent payment details again'));
+    changed();
+    return null;
+  }
+
+  Msg? handOver(Order o, String code) {
+    if (asciiDigits(code.trim()) != o.pickupCode) {
+      return const Msg('Code မကိုက်ပါ။ ဝယ်သူ၏ app ထဲမှ code ကို ကြည့်ပါ။', 'Code does not match. Ask for the code in the buyer\'s app.');
+    }
+    o.status = OrderStatus.delivered;
+    o.log.add(LogEntry(today, o.method == PayMethod.shop ? 'Collected, cash received at shop' : 'Collected at shop'));
+    changed();
+    return null;
+  }
+
+  void notCollected(Order o) {
+    o.status = OrderStatus.cancelled;
+    o.log.add(LogEntry(today, 'Cancelled: not collected in 3 days'));
+    _restock(o);
+    changed();
+  }
+
+  void review(Order o, int stars, String text) {
+    o.review = Review(stars, text);
+    final s = seller(o.sellerId);
+    if (s != null) {
+      s.rating = ((s.rating * s.reviews) + stars) / (s.reviews + 1);
+      s.rating = (s.rating * 10).round() / 10;
+      s.reviews += 1;
+    }
+    changed();
+  }
+
+  void report({required bool aboutProduct, required String target, required String reason, required String note}) {
+    reports.insert(0, Report(id: 'R-${(8 + reports.length).toString().padLeft(2, '0')}', aboutProduct: aboutProduct,
+        target: target, reason: reason, note: note.trim().isEmpty ? '—' : note.trim(), by: me?.name ?? 'Buyer', date: today));
+    changed();
+  }
+
+  // ---------- seller ----------
+  Msg? submitApplication({required String city, required String contactPhone, required String kpay,
+      required String kpayName, String? kpayQr, required String wave, required String waveName, required bool cod,
+      required bool agreed, required Map<String, String?> docs}) {
+    final s = myShop!;
+    if (!validPhone(contactPhone)) return const Msg('ဆက်သွယ်ရန် ဖုန်းနံပါတ် ထည့်ပါ', 'Enter a contact phone number');
+    if ((kpay.isNotEmpty && !validPhone(kpay)) || (wave.isNotEmpty && !validPhone(wave))) {
+      return const Msg('Wallet နံပါတ်ကို 09 ဖြင့် စပါ', 'Wallet numbers must start with 09');
+    }
+    if (kpay.isEmpty && wave.isEmpty && !cod) {
+      return const Msg('ငွေလက်ခံမည့်နည်း တစ်ခု အနည်းဆုံး ထည့်ပါ', 'Add at least one way to get paid');
+    }
+    if (!agreed) return const Msg('Fee စည်းကမ်းကို သဘောတူပါ', 'Please agree to the fee terms');
+    s
+      ..city = city
+      ..phone = prettyPhone(contactPhone)
+      ..cod = cod
+      ..kpay = kpay.isEmpty ? null : Wallet(name: kpayName.isEmpty ? s.owner : kpayName, phone: prettyPhone(kpay), qr: kpayQr)
+      ..wave = wave.isEmpty ? null : Wallet(name: waveName.isEmpty ? s.owner : waveName, phone: prettyPhone(wave))
+      ..docs = docs
+      ..status = SellerStatus.pending
+      ..applied = today;
+    changed();
+    return null;
+  }
+
+  void reapply() {
+    myShop!.status = SellerStatus.draft;
+    changed();
+  }
+
+  Msg? saveWallet(String kind, String phone, String name) {
+    if (!validPhone(phone)) return const Msg('Wallet နံပါတ်ကို 09 ဖြင့် စပါ', 'Wallet number must start with 09');
+    if (name.trim().isEmpty) return const Msg('အကောင့်အမည် ထည့်ပါ', 'Enter the account name');
+    final s = myShop!;
+    final old = kind == 'kpay' ? s.kpay : s.wave;
+    final w = Wallet(name: name.trim(), phone: prettyPhone(phone), qr: old?.qr, sample: old?.sample ?? false);
+    if (kind == 'kpay') {
+      s.kpay = w;
+    } else {
+      s.wave = w;
+    }
+    changed();
+    return null;
+  }
+
+  void setWalletQr(String kind, String img) {
+    final s = myShop!;
+    final w = (kind == 'kpay' ? s.kpay : s.wave) ?? Wallet(name: s.owner, phone: s.phone);
+    w.qr = img;
+    if (kind == 'kpay') {
+      s.kpay = w;
+    } else {
+      s.wave = w;
+    }
+    changed();
+  }
+
+  Msg? turnOffWallet(String kind) {
+    final s = myShop!;
+    final other = kind == 'kpay' ? s.wave : s.kpay;
+    if (other == null && !s.cod) {
+      return const Msg('ငွေလက်ခံမည့်နည်း တစ်ခု ကျန်ရမည်', 'Keep at least one way to get paid');
+    }
+    if (kind == 'kpay') {
+      s.kpay = null;
+    } else {
+      s.wave = null;
+    }
+    changed();
+    return null;
+  }
+
+  Msg? saveDelivery({required String city, required int same, required int other, required bool noOther,
+      required int perItem, required bool cod, required bool codPercent, required double codValue, required bool codLocalOnly}) {
+    if (codPercent && codValue > 20) return const Msg('COD % ကို 20 အောက် ထားပါ', 'Keep COD % at 20 or less');
+    final s = myShop!;
+    s
+      ..city = city
+      ..delivery = same
+      ..deliveryOther = other
+      ..noOtherCities = noOther
+      ..deliveryPerItem = perItem
+      ..cod = cod || (s.kpay == null && s.wave == null)
+      ..codPercent = codPercent
+      ..codLocalOnly = codLocalOnly;
+    if (codPercent) {
+      s.codPct = codValue;
+    } else {
+      s.codFee = codValue.round();
+    }
+    changed();
+    return null;
+  }
+
+  Msg? savePickup({required bool on, required String address, required String hours, required String note}) {
+    if (on && address.trim().isEmpty) return const Msg('လာယူရမည့်လိပ်စာ ထည့်ပါ', 'Enter the pickup address');
+    myShop!
+      ..pickup = on
+      ..pickupAddress = address.trim()
+      ..pickupHours = hours.trim()
+      ..pickupNote = note.trim();
+    changed();
+    return null;
+  }
+
+  Msg? saveContact({required String viber, required bool showViber, required String fb, required bool showFb}) {
+    if (viber.isNotEmpty && !validPhone(viber)) return const Msg('Viber နံပါတ်ကို 09 ဖြင့် စပါ', 'Viber number must start with 09');
+    if ((showViber && viber.isEmpty) || (showFb && fb.trim().isEmpty)) {
+      return const Msg('ပြမည်ဆိုလျှင် နံပါတ်/link ထည့်ပါ', 'Add the number or link before showing it');
+    }
+    myShop!
+      ..viber = viber.isEmpty ? '' : prettyPhone(viber)
+      ..facebook = fb.trim()
+      ..showViber = showViber
+      ..showFacebook = showFb;
+    changed();
+    return null;
+  }
+
+  void saveShopInfo({required String name, required String nameMm}) {
+    myShop!
+      ..name = name
+      ..nameMm = nameMm.isEmpty ? name : nameMm;
+    changed();
+  }
+
+  /// Creates or updates a product. Blocks banned items.
+  Msg? saveProduct(Product? existing, Product draft) {
+    final text = '${draft.nameMm} ${draft.nameEn} ${draft.description} ${draft.brand} ${draft.details}'.toLowerCase();
+    final bad = bannedWords.where((b) => text.contains(b)).firstOrNull;
+    if (bad != null) {
+      return Msg('"$bad" သည် တားမြစ်ပစ္စည်း ဖြစ်၍ တင်၍မရပါ', '"$bad" is a banned item and can\'t be listed');
+    }
+    if (existing == null) {
+      if (myShop!.listingsPaused) {
+        return const Msg('Invoice မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်', 'New listings are paused until your invoice is paid');
+      }
+      products.insert(0, draft);
+    } else {
+      existing
+        ..nameMm = draft.nameMm
+        ..nameEn = draft.nameEn
+        ..price = draft.price
+        ..stock = draft.stock
+        ..category = draft.category
+        ..description = draft.description
+        ..sizes = draft.sizes
+        ..colours = draft.colours
+        ..brand = draft.brand
+        ..material = draft.material
+        ..used = draft.used
+        ..details = draft.details
+        ..photos = draft.photos
+        ..hidden = draft.hidden || existing.hiddenByAdmin;
+    }
+    changed();
+    return null;
+  }
+
+  void deleteProduct(Product p) {
+    if (p.listed.startsWith(month)) {
+      deletedThisMonth['${p.sellerId}$month'] = (deletedThisMonth['${p.sellerId}$month'] ?? 0) + 1;
+    }
+    products.remove(p);
+    cart.removeWhere((c) => c.productId == p.id);
+    changed();
+  }
+
+  // ---------- admin ----------
+  void setCheck(String sid, String k, bool v) {
+    (adminChecks[sid] ??= {})[k] = v;
+    changed();
+  }
+
+  void approve(Seller s) {
+    s.status = SellerStatus.approved;
+    changed();
+  }
+
+  void reject(Seller s, String reason) {
+    s
+      ..status = SellerStatus.rejected
+      ..rejectReason = reason;
+    changed();
+  }
+
+  void suspend(Seller s, bool on) {
+    s.status = on ? SellerStatus.suspended : SellerStatus.approved;
+    changed();
+  }
+
+  void resolveReport(Report r, String action) {
+    if (action == 'hide') {
+      final p = product(r.target);
+      if (p != null) {
+        p.hidden = true;
+        p.hiddenByAdmin = true;
+      }
+      r.status = 'product hidden';
+    } else if (action == 'suspend') {
+      final sid = r.aboutProduct ? product(r.target)?.sellerId : r.target;
+      if (sid != null) seller(sid)?.status = SellerStatus.suspended;
+      r.status = 'seller suspended';
+    } else {
+      r.status = 'dismissed';
+    }
+    changed();
+  }
+
+  void closeMonth() {
+    for (final s in sellers.where((s) => [SellerStatus.approved, SellerStatus.suspended].contains(s.status))) {
+      final n = listedIn(s.id, month);
+      if (n > 0) invoices.add(Invoice(sellerId: s.id, month: month, count: n));
+    }
+    closedMonths.add(month);
+    changed();
+  }
+
+  void markPaid(Invoice i) {
+    i
+      ..paid = true
+      ..paidOn = today;
+    seller(i.sellerId)?.listingsPaused = false;
+    changed();
+  }
+
+  void pauseListings(Seller s, bool on) {
+    s.listingsPaused = on;
+    changed();
+  }
+}
+
+/// Gives every widget access to the app state and rebuilds on change.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
+  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
