@@ -25,6 +25,7 @@ class _EditProductPageState extends State<EditProductPage> {
   final brand = TextEditingController();
   final material = TextEditingController();
   final details = TextEditingController();
+  final weight = TextEditingController(text: '0.5');
   String category = 'fashion';
   bool used = false;
   bool hidden = false;
@@ -47,6 +48,7 @@ class _EditProductPageState extends State<EditProductPage> {
       brand.text = p.brand;
       material.text = p.material;
       details.text = p.details;
+      weight.text = '${p.weight}'.replaceAll(RegExp(r'\.0$'), '');
       category = p.category;
       used = p.used;
       hidden = p.hidden;
@@ -78,6 +80,7 @@ class _EditProductPageState extends State<EditProductPage> {
       brand: brand.text.trim(),
       material: material.text.trim(),
       used: used,
+      weight: double.tryParse(asciiDigits(weight.text).trim()) ?? 0.5,
       details: details.text.trim(),
       photos: photos,
       hidden: hidden,
@@ -156,6 +159,12 @@ class _EditProductPageState extends State<EditProductPage> {
           const SizedBox(width: 10),
           Expanded(child: Field(context.t('ပစ္စည်းသား', 'Material'), material)),
         ]),
+        Field(
+            context.t('ထုပ်ပိုးပြီး အလေးချိန် (kg)', 'Packed weight (kg)') +
+                (st.myShop?.extraMode == ExtraMode.weight ? '' : context.t(' – မထည့်လည်းရ', ' – optional')),
+            weight,
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+            hint: '0.5'),
         Field(context.t('အခြား အသေးစိတ်', 'Other details'), details, hint: context.t('ဥပမာ အလျား 2 ကိုက်', 'e.g. Length 2 yd · 250 g')),
         SegmentedButton<bool>(
           segments: [ButtonSegment(value: false, label: Text(context.t('အသစ်', 'New'))), ButtonSegment(value: true, label: Text(context.t('အဟောင်း', 'Used')))],

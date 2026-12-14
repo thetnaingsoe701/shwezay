@@ -21,10 +21,14 @@ enum Role { buyer, seller, admin }
 class Quote {
   final bool local;
   final int base, extra, cod;
-  const Quote({required this.local, required this.base, required this.extra, required this.cod});
+  final String days;
+  final bool free; // free-delivery rule applied
+  final bool gate;
+  const Quote({required this.local, required this.base, required this.extra, required this.cod, this.days = '',
+      this.free = false, this.gate = false});
   int get ship => base + extra;
   int get total => base + extra + cod;
-  static const free = Quote(local: true, base: 0, extra: 0, cod: 0);
+  static const free0 = Quote(local: true, base: 0, extra: 0, cod: 0);
 }
 
 /// The demo OTP / email code. Real SMS comes with the backend.
@@ -32,7 +36,7 @@ const demoCode = '123456';
 
 class AppState extends ChangeNotifier {
   static const _key = 'shwezay-state-v1';
-  static const version = 1;
+  static const version = 2;
 
   String lang = 'mm';
   bool langChosen = false;
@@ -346,21 +350,62 @@ class AppState extends ChangeNotifier {
   List<CartLine> cartFor(String sid) =>
       cart.where((c) => visible(product(c.productId)) && product(c.productId)!.sellerId == sid).toList();
 
-  /// Delivery and COD charges. Null when the seller does not deliver to that city.
-  Quote? quote(Seller s, String city, int qty, PayMethod m, int goods) {
+  /// Delivery and COD charges. Null when the seller does not deliver there that way.
+  /// [kg] is the total weight; [gate] means send by bus / car gate.
+  Quote? quote(Seller s, String city,
+      {required int qty, double kg = 0, required PayMethod m, required int goods, bool gate = false}) {
     final local = city == s.city;
-    if (!local && s.noOtherCities) return null;
-    final base = local ? s.delivery : s.deliveryOther;
-    final extra = max(0, qty - 1) * s.deliveryPerItem;
+    int base, extra = 0;
+    String days;
+    if (gate) {
+      if (!s.gate || local) return null;
+      base = s.gateFee;
+      days = s.gateDays;
+    } else {
+      final rate = local ? null : s.rates.where((r) => r.city == city).firstOrNull;
+      if (local) {
+        base = s.delivery;
+        days = s.daysLocal;
+      } else if (rate != null) {
+        base = rate.fee;
+        days = rate.days;
+      } else if (s.noOtherCities) {
+        return null;
+      } else {
+        base = s.deliveryOther;
+        days = s.daysOther;
+      }
+      extra = switch (s.extraMode) {
+        ExtraMode.none => 0,
+        ExtraMode.item => max(0, qty - 1) * s.deliveryPerItem,
+        ExtraMode.weight => (kg - s.kgIncluded - 1e-9).ceil().clamp(0, 1000) * s.perKg,
+      };
+    }
+    final free = !gate && s.freeOver > 0 && goods >= s.freeOver && (!s.freeLocalOnly || local);
+    if (free) {
+      base = 0;
+      extra = 0;
+    }
     final cod = m == PayMethod.cod
         ? (s.codPercent ? ((goods * s.codPct / 100) / 50).ceil() * 50 : s.codFee)
         : 0;
-    return Quote(local: local, base: base, extra: extra, cod: cod);
+    return Quote(local: local, base: base, extra: extra, cod: cod, days: days, free: free, gate: gate);
   }
 
-  List<PayMethod> payMethods(Seller s, String city, {required bool pickup}) {
+  /// Cities a seller delivers to, for the buyer's dropdown hint.
+  bool delivers(Seller s, String city) =>
+      city == s.city || !s.noOtherCities || s.rates.any((r) => r.city == city) || s.gate;
+
+  /// What a buyer still needs to add for free delivery, or null.
+  int? freeGap(Seller s, String city, int goods) {
+    if (s.freeOver <= 0 || goods >= s.freeOver || (s.freeLocalOnly && city != s.city)) return null;
+    return s.freeOver - goods;
+  }
+
+  List<PayMethod> payMethods(Seller s, String city, {required bool pickup, bool gate = false}) {
     final w = [if (s.kpay != null) PayMethod.kpay, if (s.wave != null) PayMethod.wave];
     if (pickup) return [...w, PayMethod.shop];
+    if (gate) return w;
     return [...w, if (s.cod && (!s.codLocalOnly || city == s.city)) PayMethod.cod];
   }
 
@@ -371,7 +416,7 @@ class AppState extends ChangeNotifier {
 
   /// Places one order with one seller. Returns the order, or a message.
   (Order?, Msg?) placeOrder({required Seller s, required bool pickup, required String city, required String address,
-      required PayMethod method, String? proof, String txn = ''}) {
+      required PayMethod method, String? proof, String txn = '', bool gate = false}) {
     final lines = cartFor(s.id);
     if (lines.isEmpty) return (null, const Msg('ပစ္စည်းမရှိပါ', 'Nothing to pay for'));
     if (!pickup && address.trim().isEmpty) return (null, const Msg('လိပ်စာ ထည့်ပါ', 'Please enter your address'));
@@ -394,15 +439,24 @@ class AppState extends ChangeNotifier {
           colour: c.colour);
     }).toList();
     final goods = items.fold(0, (a, x) => a + x.amount);
-    final q = pickup ? Quote.free : quote(s, city, items.fold(0, (a, x) => a + x.qty), method, goods);
-    if (q == null) return (null, const Msg('ဤရောင်းသူသည် ဤမြို့သို့ မပို့ပါ', 'This seller does not deliver to this city'));
+    final kg = lines.fold(0.0, (a, c) => a + product(c.productId)!.weight * c.qty);
+    final q = pickup
+        ? Quote.free0
+        : quote(s, city, qty: items.fold(0, (a, x) => a + x.qty), kg: kg, m: method, goods: goods, gate: gate);
+    if (q == null || (gate && method == PayMethod.cod)) {
+      for (final c in lines) {
+        product(c.productId)!.stock += c.qty;
+      }
+      return (null, const Msg('ဤရောင်းသူသည် ဤမြို့သို့ ဤနည်းဖြင့် မပို့ပါ', 'This seller does not deliver to this city this way'));
+    }
     final b = me!;
     final o = Order(
       id: _nextOrderId(), buyerId: b.id, buyerName: b.name, buyerPhone: b.phone.isNotEmpty ? b.phone : b.email,
       buyerRefund: [if (b.refundKpay.isNotEmpty) 'KBZPay ${b.refundKpay}', if (b.refundWave.isNotEmpty) 'WavePay ${b.refundWave}'].join(' · '),
       buyerKpayQr: b.refundKpayQr, buyerWaveQr: b.refundWaveQr, sellerId: s.id, items: items, delivery: q.ship,
       codFee: q.cod, total: goods + q.total, method: method, proof: cash ? null : proof, txn: cash ? '' : asciiDigits(txn.trim()),
-      status: cash ? OrderStatus.confirmed : OrderStatus.checking, pickup: pickup,
+      status: cash ? OrderStatus.confirmed : OrderStatus.checking, pickup: pickup, gate: !pickup && gate,
+      shipNote: pickup ? '' : [if (q.free) 'Free delivery', if (q.days.isNotEmpty) '${q.days} days'].join(' · '),
       pickupCode: pickup ? (1000 + Random().nextInt(9000)).toString() : '', city: pickup ? s.city : city,
       address: pickup ? 'Self-collection: ${s.pickupAddress}' : address.trim(), created: today,
       log: [LogEntry(today, switch (method) {
@@ -564,24 +618,45 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  Msg? saveDelivery({required String city, required int same, required int other, required bool noOther,
-      required int perItem, required bool cod, required bool codPercent, required double codValue, required bool codLocalOnly}) {
-    if (codPercent && codValue > 20) return const Msg('COD % ကို 20 အောက် ထားပါ', 'Keep COD % at 20 or less');
+  /// Saves all delivery settings from an edited copy of the shop.
+  Msg? saveDeliverySettings(Seller d) {
+    if (d.codPercent && d.codPct > 20) return const Msg('COD % ကို 20 အောက် ထားပါ', 'Keep COD % at 20 or less');
+    if (d.extraMode == ExtraMode.weight && d.perKg <= 0) {
+      return const Msg('၁ ကီလိုတိုး ပို့ခ ထည့်ပါ', 'Enter the fee for each extra kg');
+    }
+    if (d.extraMode == ExtraMode.item && d.deliveryPerItem <= 0) {
+      return const Msg('ပစ္စည်းတစ်ခုတိုး ပို့ခ ထည့်ပါ', 'Enter the fee for each extra item');
+    }
+    final seen = <String>{};
+    for (final r in d.rates) {
+      if (r.city == d.city || !seen.add(r.city)) {
+        return Msg('${r.city} ကို နှစ်ခါ ထည့်ထားသည်', '${r.city} is listed twice');
+      }
+    }
     final s = myShop!;
     s
-      ..city = city
-      ..delivery = same
-      ..deliveryOther = other
-      ..noOtherCities = noOther
-      ..deliveryPerItem = perItem
-      ..cod = cod || (s.kpay == null && s.wave == null)
-      ..codPercent = codPercent
-      ..codLocalOnly = codLocalOnly;
-    if (codPercent) {
-      s.codPct = codValue;
-    } else {
-      s.codFee = codValue.round();
-    }
+      ..city = d.city
+      ..delivery = d.delivery
+      ..daysLocal = d.daysLocal.trim()
+      ..rates = [for (final r in d.rates) CityRate(r.city, r.fee, r.days.trim())]
+      ..deliveryOther = d.deliveryOther
+      ..daysOther = d.daysOther.trim()
+      ..noOtherCities = d.noOtherCities
+      ..extraMode = d.extraMode
+      ..deliveryPerItem = d.deliveryPerItem
+      ..kgIncluded = d.kgIncluded
+      ..perKg = d.perKg
+      ..freeOver = d.freeOver
+      ..freeLocalOnly = d.freeLocalOnly
+      ..gate = d.gate
+      ..gateFee = d.gateFee
+      ..gateDays = d.gateDays.trim()
+      ..gateNote = d.gateNote.trim()
+      ..cod = d.cod || (s.kpay == null && s.wave == null)
+      ..codPercent = d.codPercent
+      ..codFee = d.codFee
+      ..codPct = d.codPct
+      ..codLocalOnly = d.codLocalOnly;
     changed();
     return null;
   }
@@ -643,6 +718,7 @@ class AppState extends ChangeNotifier {
         ..brand = draft.brand
         ..material = draft.material
         ..used = draft.used
+        ..weight = draft.weight
         ..details = draft.details
         ..photos = draft.photos
         ..hidden = draft.hidden || existing.hiddenByAdmin;

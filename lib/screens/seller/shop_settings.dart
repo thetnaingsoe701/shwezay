@@ -1,35 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
-import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../common/legal.dart';
+import 'delivery_settings.dart';
 
 class ShopSettings extends StatelessWidget {
   const ShopSettings({super.key});
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 4,
+        length: 5,
         child: Scaffold(
           appBar: AppBar(
             title: Text(context.t('ဆိုင်', 'My shop')),
             actions: const [LangButton()],
             bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
               Tab(text: context.t('ဆိုင်', 'Shop info')),
+              Tab(text: context.t('ပို့ခ', 'Delivery')),
               Tab(text: context.t('ငွေလက်ခံ', 'Wallets')),
               const Tab(text: 'Viber / FB'),
               Tab(text: context.t('Fee စာရင်း', 'Fees')),
             ]),
           ),
-          body: const TabBarView(children: [_InfoTab(), _WalletsTab(), _ContactTab(), _FeesTab()]),
+          body: const TabBarView(children: [_InfoTab(), DeliveryTab(), _WalletsTab(), _ContactTab(), _FeesTab()]),
         ),
       );
 }
 
-int _num(TextEditingController c) => int.tryParse(asciiDigits(c.text).replaceAll(',', '').trim()) ?? -1;
 
 class _InfoTab extends StatefulWidget {
   const _InfoTab();
@@ -41,15 +41,6 @@ class _InfoTabState extends State<_InfoTab> {
   late final Seller s = AppScope.read(context).myShop!;
   late final name = TextEditingController(text: s.name);
   late final nameMm = TextEditingController(text: s.nameMm);
-  late String city = cities.contains(s.city) ? s.city : 'Yangon';
-  late final same = TextEditingController(text: '${s.delivery}');
-  late final other = TextEditingController(text: '${s.deliveryOther}');
-  late final perItem = TextEditingController(text: '${s.deliveryPerItem}');
-  late bool noOther = s.noOtherCities;
-  late bool cod = s.cod;
-  late bool pct = s.codPercent;
-  late final codValue = TextEditingController(text: s.codPercent ? '${s.codPct}' : '${s.codFee}');
-  late bool localOnly = s.codLocalOnly;
   late bool pickup = s.pickup;
   late final pAddr = TextEditingController(text: s.pickupAddress);
   late final pHours = TextEditingController(text: s.pickupHours);
@@ -58,9 +49,6 @@ class _InfoTabState extends State<_InfoTab> {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
-    final exCity = s.city == 'Mandalay' ? 'Yangon' : 'Mandalay';
-    final ex = st.quote(s, exCity, 2, PayMethod.cod, 30000);
-    final exCod = st.payMethods(s, exCity, pickup: false).contains(PayMethod.cod);
     Widget link(IconData i, String t, VoidCallback f, {Color? c}) =>
         ListTile(leading: Icon(i, color: c), title: Text(t, style: TextStyle(color: c)), trailing: const Icon(Icons.chevron_right_rounded), onTap: f);
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -72,50 +60,6 @@ class _InfoTabState extends State<_InfoTab> {
             if (name.text.trim().isEmpty) return toast(context, context.t('ဆိုင်အမည် ထည့်ပါ', 'Enter your shop name'));
             st.saveShopInfo(name: name.text.trim(), nameMm: nameMm.text.trim());
             toast(context, context.t('သိမ်းပြီး', 'Saved'));
-          },
-          child: Text(context.t('သိမ်းမည်', 'Save')),
-        ),
-      ]),
-      Section(title: context.t('ပို့ခ နှင့် COD fee', 'Delivery and COD fees'), children: [
-        DropdownButtonFormField<String>(
-          initialValue: city,
-          decoration: InputDecoration(labelText: context.t('ဆိုင်ရှိရာမြို့', 'Your shop\'s city')),
-          items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
-          onChanged: (v) => setState(() => city = v!),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: Field(context.t('မြို့တူ ပို့ခ', 'Same city (MMK)'), same, keyboard: TextInputType.number)),
-          const SizedBox(width: 10),
-          Expanded(child: Field(context.t('အခြားမြို့ ပို့ခ', 'Other cities (MMK)'), other, keyboard: TextInputType.number)),
-        ]),
-        Tick(noOther, (v) => setState(() => noOther = v), context.t('အခြားမြို့များသို့ မပို့ပါ', 'Do not deliver to other cities')),
-        Field(context.t('ပစ္စည်း တစ်ခုတိုးတိုင်း ပို့ခ ထပ်ပေါင်း (ကျပ်)', 'Extra delivery per additional item (MMK)'), perItem, keyboard: TextInputType.number),
-        const Divider(height: 24),
-        SwitchListTile(contentPadding: EdgeInsets.zero, value: cod, onChanged: (v) => setState(() => cod = v), title: Text(context.t('COD (ပစ္စည်းရောက်ငွေချေ) လက်ခံသည်', 'Accept cash on delivery'))),
-        if (cod) ...[
-          SegmentedButton<bool>(
-            segments: [ButtonSegment(value: false, label: Text(context.t('ပုံသေ (ကျပ်)', 'Fixed (MMK)'))), ButtonSegment(value: true, label: Text(context.t('ပစ္စည်းဖိုး၏ %', '% of goods')))],
-            selected: {pct},
-            onSelectionChanged: (v) => setState(() => pct = v.first),
-          ),
-          const SizedBox(height: 12),
-          Field(pct ? context.t('ရာခိုင်နှုန်း (%)', 'Percent (%)') : context.t('COD fee (ကျပ်)', 'COD fee (MMK)'), codValue, keyboard: const TextInputType.numberWithOptions(decimal: true)),
-          Tick(localOnly, (v) => setState(() => localOnly = v), context.t('COD ကို ဆိုင်ရှိရာမြို့တွင်သာ လက်ခံသည်', 'Accept COD only in my city')),
-        ],
-        Banner2(
-          ex == null
-              ? context.t('ဥပမာ: အခြားမြို့ မပို့ပါ', 'Example: other cities not served')
-              : context.t('ဥပမာ (သိမ်းထားသည့်အတိုင်း): ${context.city(exCity)} သို့ ပစ္စည်း ၂ ခု (30,000) → ပို့ခ ${ks(context, ex.ship)}${exCod ? ' + COD fee ${ks(context, ex.cod)}' : ' · COD မရ'}',
-                  'Example (saved settings): 2 items (30,000) to $exCity → delivery ${ks(context, ex.ship)}${exCod ? ' + COD fee ${ks(context, ex.cod)}' : ' · no COD there'}'),
-        ),
-        FilledButton(
-          onPressed: () {
-            final v = [_num(same), _num(other), _num(perItem)];
-            final c = double.tryParse(asciiDigits(codValue.text).trim()) ?? -1;
-            if (v.any((x) => x < 0) || (cod && c < 0)) return toast(context, context.t('ဂဏန်းသာ ထည့်ပါ', 'Numbers only, please'));
-            final m = st.saveDelivery(city: city, same: v[0], other: v[1], noOther: noOther, perItem: v[2], cod: cod, codPercent: pct, codValue: c < 0 ? 0 : c, codLocalOnly: localOnly);
-            if (okOr(context, m)) toast(context, context.t('သိမ်းပြီး', 'Saved'));
           },
           child: Text(context.t('သိမ်းမည်', 'Save')),
         ),

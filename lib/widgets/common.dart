@@ -420,14 +420,48 @@ String productName(BuildContext c, Product p) => c.mm ? p.nameMm : p.nameEn;
 String itemName(BuildContext c, OrderItem x) => c.mm ? x.nameMm : x.nameEn;
 String ks(BuildContext c, int n) => money(n, mm: c.mm);
 
-/// Delivery rules in one line, for product and shop pages.
+/// Delivery rules, one per line, for product and shop pages.
 String deliveryLine(BuildContext c, Seller s) {
-  final parts = <String>['${c.city(s.city)} ${ks(c, s.delivery)}'];
-  parts.add(s.noOtherCities ? c.t('အခြားမြို့ မပို့', 'no other cities') : '${c.t('အခြားမြို့', 'other cities')} ${ks(c, s.deliveryOther)}');
-  if (s.deliveryPerItem > 0) parts.add('+${ks(c, s.deliveryPerItem)} ${c.t('/ နောက်ထပ်တစ်ခု', 'per extra item')}');
+  String days(String d) => d.trim().isEmpty ? '' : c.t(' (${d.trim()} ရက်)', ' (${d.trim()} days)');
+  final parts = <String>['${c.city(s.city)} ${ks(c, s.delivery)}${days(s.daysLocal)}'];
+  for (final r in s.rates) {
+    parts.add('${c.city(r.city)} ${ks(c, r.fee)}${days(r.days)}');
+  }
+  parts.add(s.noOtherCities
+      ? c.t('အခြားမြို့ မပို့', 'No other cities')
+      : '${c.t('အခြားမြို့', 'Other cities')} ${ks(c, s.deliveryOther)}${days(s.daysOther)}');
+  switch (s.extraMode) {
+    case ExtraMode.item when s.deliveryPerItem > 0:
+      parts.add('+${ks(c, s.deliveryPerItem)} ${c.t('/ နောက်ထပ်တစ်ခု', 'per extra item')}');
+    case ExtraMode.weight when s.perKg > 0:
+      final inc = '${s.kgIncluded}'.replaceAll(RegExp(r'\.0$'), '');
+      parts.add(c.t('$inc kg ကျော်လျှင် 1 kg လျှင် +${ks(c, s.perKg)}', '+${ks(c, s.perKg)} per kg over $inc kg'));
+    default:
+  }
+  if (s.freeOver > 0) {
+    parts.add(c.t('${ks(c, s.freeOver)} နှင့်အထက် ပို့ခ အခမဲ့${s.freeLocalOnly ? ' (${c.city(s.city)} တွင်သာ)' : ''}',
+        'Free delivery over ${ks(c, s.freeOver)}${s.freeLocalOnly ? ' (${c.city(s.city)} only)' : ''}'));
+  }
+  if (s.gate) parts.add(c.t('ကားဂိတ်ပို့ ${ks(c, s.gateFee)} + ကားခ', 'Bus gate ${ks(c, s.gateFee)} + bus fare'));
   if (s.cod) {
     parts.add('COD fee ${s.codPercent ? '${s.codPct}%' : ks(c, s.codFee)}${s.codLocalOnly ? c.t(' (မြို့တူသာ)', ' (same city only)') : ''}');
   }
+  return parts.join('\n');
+}
+
+/// "Delivery · Yangon", "Bus gate · Mandalay" or "Self-collection" for an order.
+String shipLabel(BuildContext c, Order o) => o.pickup
+    ? c.t('ကိုယ်တိုင်လာယူ', 'Self-collection')
+    : '${o.gate ? c.t('ကားဂိတ်ပို့', 'Bus gate') : c.t('ပို့ခ', 'Delivery')}${o.city.isEmpty ? '' : ' · ${c.city(o.city)}'}';
+
+/// Delivery days / free / bus fare note for an order, or ''.
+String shipNoteText(BuildContext c, Order o) {
+  if (o.pickup) return '';
+  final parts = <String>[
+    if (o.shipNote.contains('Free')) c.t('ပို့ခ အခမဲ့', 'Free delivery'),
+    if (RegExp(r'([\d\-–]+) days').firstMatch(o.shipNote) case final m?) c.t('${m[1]} ရက်', '${m[1]} days'),
+    if (o.gate) c.t('ကားခ ဂိတ်တွင်ပေး', 'bus fare paid at the gate'),
+  ];
   return parts.join(' · ');
 }
 

@@ -13,6 +13,19 @@ class Wallet {
       Wallet(name: j['name'] ?? '', phone: j['phone'] ?? '', qr: j['qr'], sample: j['sample'] ?? false);
 }
 
+/// A seller's delivery price for one city.
+class CityRate {
+  String city;
+  int fee;
+  String days; // e.g. "2-3"
+  CityRate(this.city, this.fee, [this.days = '']);
+  Map<String, dynamic> toJson() => {'city': city, 'fee': fee, 'days': days};
+  factory CityRate.fromJson(Map<String, dynamic> j) => CityRate(j['city'], j['fee'] ?? 0, j['days'] ?? '');
+}
+
+/// How bigger orders cost more to deliver.
+enum ExtraMode { none, item, weight }
+
 enum SellerStatus { draft, pending, approved, rejected, suspended, deleted }
 
 class Seller {
@@ -39,6 +52,18 @@ class Seller {
   int deliveryOther; // other cities
   int deliveryPerItem;
   bool noOtherCities;
+  String daysLocal;
+  String daysOther;
+  List<CityRate> rates; // prices for named cities, besides the shop's own
+  ExtraMode extraMode;
+  double kgIncluded; // weight included in the base fee
+  int perKg; // per extra kg (or part of one)
+  int freeOver; // free delivery when goods reach this; 0 = off
+  bool freeLocalOnly;
+  bool gate; // can send by highway bus / car gate
+  int gateFee; // seller's fee to take the parcel to the gate
+  String gateDays;
+  String gateNote;
   bool cod;
   bool codPercent;
   int codFee;
@@ -80,6 +105,18 @@ class Seller {
     int? deliveryOther,
     this.deliveryPerItem = 0,
     this.noOtherCities = false,
+    this.daysLocal = '1-2',
+    this.daysOther = '3-5',
+    List<CityRate>? rates,
+    ExtraMode? extraMode,
+    this.kgIncluded = 1,
+    this.perKg = 0,
+    this.freeOver = 0,
+    this.freeLocalOnly = false,
+    this.gate = false,
+    this.gateFee = 0,
+    this.gateDays = '1-3',
+    this.gateNote = '',
     this.cod = true,
     this.codPercent = false,
     this.codFee = 0,
@@ -97,6 +134,8 @@ class Seller {
     this.listingsPaused = false,
   })  : nameMm = nameMm ?? name,
         deliveryOther = deliveryOther ?? delivery,
+        rates = rates ?? [],
+        extraMode = extraMode ?? (deliveryPerItem > 0 ? ExtraMode.item : ExtraMode.none),
         docs = docs ?? {};
 
   bool get live => status == SellerStatus.approved;
@@ -107,7 +146,10 @@ class Seller {
         'reviews': reviews, 'joined': joined, 'applied': applied, 'colour': colour,
         'kpay': kpay?.toJson(), 'wave': wave?.toJson(),
         'delivery': delivery, 'deliveryOther': deliveryOther, 'deliveryPerItem': deliveryPerItem,
-        'noOtherCities': noOtherCities, 'cod': cod, 'codPercent': codPercent, 'codFee': codFee, 'codPct': codPct,
+        'noOtherCities': noOtherCities, 'daysLocal': daysLocal, 'daysOther': daysOther,
+        'rates': rates.map((e) => e.toJson()).toList(), 'extraMode': extraMode.name, 'kgIncluded': kgIncluded,
+        'perKg': perKg, 'freeOver': freeOver, 'freeLocalOnly': freeLocalOnly, 'gate': gate, 'gateFee': gateFee,
+        'gateDays': gateDays, 'gateNote': gateNote, 'cod': cod, 'codPercent': codPercent, 'codFee': codFee, 'codPct': codPct,
         'codLocalOnly': codLocalOnly, 'pickup': pickup, 'pickupAddress': pickupAddress,
         'pickupHours': pickupHours, 'pickupNote': pickupNote, 'viber': viber, 'facebook': facebook,
         'showViber': showViber, 'showFacebook': showFacebook, 'docs': docs, 'listingsPaused': listingsPaused,
@@ -122,7 +164,12 @@ class Seller {
         kpay: j['kpay'] == null ? null : Wallet.fromJson(Map<String, dynamic>.from(j['kpay'])),
         wave: j['wave'] == null ? null : Wallet.fromJson(Map<String, dynamic>.from(j['wave'])),
         delivery: j['delivery'] ?? 0, deliveryOther: j['deliveryOther'], deliveryPerItem: j['deliveryPerItem'] ?? 0,
-        noOtherCities: j['noOtherCities'] ?? false, cod: j['cod'] ?? false, codPercent: j['codPercent'] ?? false,
+        noOtherCities: j['noOtherCities'] ?? false, daysLocal: j['daysLocal'] ?? '1-2', daysOther: j['daysOther'] ?? '3-5',
+        rates: [for (final x in (j['rates'] ?? [])) CityRate.fromJson(Map<String, dynamic>.from(x))],
+        extraMode: j['extraMode'] == null ? null : ExtraMode.values.byName(j['extraMode']),
+        kgIncluded: (j['kgIncluded'] ?? 1).toDouble(), perKg: j['perKg'] ?? 0, freeOver: j['freeOver'] ?? 0,
+        freeLocalOnly: j['freeLocalOnly'] ?? false, gate: j['gate'] ?? false, gateFee: j['gateFee'] ?? 0,
+        gateDays: j['gateDays'] ?? '1-3', gateNote: j['gateNote'] ?? '', cod: j['cod'] ?? false, codPercent: j['codPercent'] ?? false,
         codFee: j['codFee'] ?? 0, codPct: (j['codPct'] ?? 0).toDouble(), codLocalOnly: j['codLocalOnly'] ?? false,
         pickup: j['pickup'] ?? false, pickupAddress: j['pickupAddress'] ?? '', pickupHours: j['pickupHours'] ?? '',
         pickupNote: j['pickupNote'] ?? '', viber: j['viber'] ?? '', facebook: j['facebook'] ?? '',
@@ -146,6 +193,7 @@ class Product {
   String brand;
   String material;
   bool used;
+  double weight; // kg, for shops that charge by weight
   String details;
   List<String> photos; // base64
   bool hidden;
@@ -166,6 +214,7 @@ class Product {
     this.brand = '',
     this.material = '',
     this.used = false,
+    this.weight = 0.5,
     this.details = '',
     List<String>? photos,
     this.hidden = false,
@@ -177,7 +226,7 @@ class Product {
   Map<String, dynamic> toJson() => {
         'id': id, 'sellerId': sellerId, 'nameMm': nameMm, 'nameEn': nameEn, 'price': price, 'stock': stock,
         'category': category, 'listed': listed, 'description': description, 'sizes': sizes, 'colours': colours,
-        'brand': brand, 'material': material, 'used': used, 'details': details, 'photos': photos,
+        'brand': brand, 'material': material, 'used': used, 'weight': weight, 'details': details, 'photos': photos,
         'hidden': hidden, 'hiddenByAdmin': hiddenByAdmin,
       };
 
@@ -185,7 +234,7 @@ class Product {
         id: j['id'], sellerId: j['sellerId'], nameMm: j['nameMm'], nameEn: j['nameEn'], price: j['price'],
         stock: j['stock'], category: j['category'], listed: j['listed'], description: j['description'] ?? '',
         sizes: List<String>.from(j['sizes'] ?? []), colours: List<String>.from(j['colours'] ?? []),
-        brand: j['brand'] ?? '', material: j['material'] ?? '', used: j['used'] ?? false, details: j['details'] ?? '',
+        brand: j['brand'] ?? '', material: j['material'] ?? '', used: j['used'] ?? false, weight: (j['weight'] ?? 0.5).toDouble(), details: j['details'] ?? '',
         photos: List<String>.from(j['photos'] ?? []), hidden: j['hidden'] ?? false,
         hiddenByAdmin: j['hiddenByAdmin'] ?? false,
       );
@@ -261,6 +310,8 @@ class Order {
   String txn;
   OrderStatus status;
   bool pickup;
+  bool gate; // sent by bus / car gate; buyer pays the bus fare there
+  String shipNote; // e.g. "2-3 days", "Free delivery"
   String pickupCode;
   String city;
   String address;
@@ -286,6 +337,8 @@ class Order {
     this.txn = '',
     required this.status,
     this.pickup = false,
+    this.gate = false,
+    this.shipNote = '',
     this.pickupCode = '',
     this.city = '',
     required this.address,
@@ -308,7 +361,7 @@ class Order {
         'buyerKpayQr': buyerKpayQr, 'buyerWaveQr': buyerWaveQr, 'sellerId': sellerId,
         'items': items.map((e) => e.toJson()).toList(), 'delivery': delivery, 'codFee': codFee, 'total': total,
         'method': method.name, 'proof': proof, 'txn': txn, 'status': status.name, 'pickup': pickup,
-        'pickupCode': pickupCode, 'city': city, 'address': address, 'created': created,
+        'gate': gate, 'shipNote': shipNote, 'pickupCode': pickupCode, 'city': city, 'address': address, 'created': created,
         'review': review?.toJson(), 'log': log.map((e) => e.toJson()).toList(),
       };
 
@@ -320,7 +373,7 @@ class Order {
         delivery: j['delivery'] ?? 0, codFee: j['codFee'] ?? 0, total: j['total'],
         method: PayMethod.values.byName(j['method']), proof: j['proof'], txn: j['txn'] ?? '',
         status: OrderStatus.values.byName(j['status']), pickup: j['pickup'] ?? false,
-        pickupCode: j['pickupCode'] ?? '', city: j['city'] ?? '', address: j['address'] ?? '', created: j['created'],
+        gate: j['gate'] ?? false, shipNote: j['shipNote'] ?? '', pickupCode: j['pickupCode'] ?? '', city: j['city'] ?? '', address: j['address'] ?? '', created: j['created'],
         review: j['review'] == null ? null : Review.fromJson(Map<String, dynamic>.from(j['review'])),
         log: ((j['log'] ?? []) as List).map((e) => LogEntry.fromJson(Map<String, dynamic>.from(e))).toList(),
       );

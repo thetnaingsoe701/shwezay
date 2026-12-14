@@ -13,13 +13,33 @@ void main() {
   test('delivery, COD and self-collection prices', () async {
     final s = await fresh();
     final hla = s.seller('s1')!;
-    final ygn = s.quote(hla, 'Yangon', 2, PayMethod.cod, 24000)!;
+    final ygn = s.quote(hla, 'Yangon', qty: 2, m: PayMethod.cod, goods: 24000)!;
     expect(ygn.ship, 3000); // 2,500 + 500 extra item
     expect(ygn.cod, 1000);
     expect(s.payMethods(hla, 'Mandalay', pickup: false), isNot(contains(PayMethod.cod)));
     expect(s.payMethods(hla, 'Yangon', pickup: true), contains(PayMethod.shop));
     final bago = s.seller('s3')!;
-    expect(s.quote(bago, 'Bago', 1, PayMethod.cod, 30000)!.cod, 600); // 2% rounded up to 50
+    expect(s.quote(bago, 'Bago', qty: 1, m: PayMethod.cod, goods: 30000)!.cod, 600); // 2% rounded up to 50
+  });
+
+  test('city price list, weight, free delivery and bus gate', () async {
+    final s = await fresh();
+    final hla = s.seller('s1')!;
+    final mdy = s.quote(hla, 'Mandalay', qty: 1, m: PayMethod.kpay, goods: 20000)!;
+    expect(mdy.base, 4000); // city price list
+    expect(mdy.days, '2-4');
+    expect(s.quote(hla, 'Taunggyi', qty: 1, m: PayMethod.kpay, goods: 20000)!.base, 4500); // other cities
+    expect(s.quote(hla, 'Yangon', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0); // free over 60,000 in Yangon
+    expect(s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 5000); // not free outside Yangon
+    final gate = s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 20000, gate: true)!;
+    expect(gate.ship, 1500);
+    expect(s.quote(hla, 'Yangon', qty: 1, m: PayMethod.kpay, goods: 20000, gate: true), isNull);
+    expect(s.payMethods(hla, 'Mandalay', pickup: false, gate: true), isNot(contains(PayMethod.cod)));
+    final phones = s.seller('s2')!; // by weight: 1 kg included, 1,000 per extra kg
+    expect(s.quote(phones, 'Mandalay', qty: 1, kg: 2.3, m: PayMethod.kpay, goods: 1000)!.ship, 4000 + 2000);
+    expect(s.quote(phones, 'Mandalay', qty: 1, kg: 0.5, m: PayMethod.kpay, goods: 1000)!.ship, 4000);
+    expect(s.freeGap(hla, 'Yangon', 50000), 10000);
+    expect(s.freeGap(hla, 'Mandalay', 50000), isNull);
   });
 
   test('buyer places a pickup order and seller hands over with the code', () async {
