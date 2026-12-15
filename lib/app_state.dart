@@ -36,7 +36,7 @@ const demoCode = '123456';
 
 class AppState extends ChangeNotifier {
   static const _key = 'shwezay-state-v1';
-  static const version = 2;
+  static const version = 3;
 
   String lang = 'mm';
   bool langChosen = false;
@@ -54,6 +54,21 @@ class AppState extends ChangeNotifier {
   List<Report> reports = [];
   List<Invoice> invoices = [];
   List<String> closedMonths = [];
+  List<String> extraCities = []; // cities sellers typed that are not in the built-in list
+
+  /// Built-in cities plus any a seller added.
+  List<String> get allCities => [...cities, ...extraCities];
+
+  /// Adds a typed city name so buyers can choose it too. Returns the name as stored.
+  String addCity(String name) {
+    final n = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final n2 = n.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1)).join(' ');
+    final known = allCities.where((c) => c.toLowerCase() == n.toLowerCase() || cityMm[c] == n).firstOrNull;
+    if (known != null) return known;
+    extraCities.add(n2);
+    changed();
+    return n2;
+  }
   Map<String, int> deletedThisMonth = {};
   Map<String, Map<String, bool>> adminChecks = {};
 
@@ -106,6 +121,7 @@ class AppState extends ChangeNotifier {
     invoices = d.invoices();
     cart = d.cart();
     closedMonths = [];
+    extraCities = [];
     deletedThisMonth = {};
     adminChecks = {};
   }
@@ -132,7 +148,7 @@ class AppState extends ChangeNotifier {
         'buyers': buyers.map((e) => e.toJson()).toList(), 'sellers': sellers.map((e) => e.toJson()).toList(),
         'products': products.map((e) => e.toJson()).toList(), 'orders': orders.map((e) => e.toJson()).toList(),
         'cart': cart.map((e) => e.toJson()).toList(), 'reports': reports.map((e) => e.toJson()).toList(),
-        'invoices': invoices.map((e) => e.toJson()).toList(), 'closedMonths': closedMonths,
+        'invoices': invoices.map((e) => e.toJson()).toList(), 'closedMonths': closedMonths, 'extraCities': extraCities,
         'deletedThisMonth': deletedThisMonth, 'adminChecks': adminChecks,
       };
 
@@ -155,6 +171,7 @@ class AppState extends ChangeNotifier {
     reports = list('reports', Report.fromJson);
     invoices = list('invoices', Invoice.fromJson);
     closedMonths = List<String>.from(j['closedMonths'] ?? []);
+    extraCities = List<String>.from(j['extraCities'] ?? []);
     deletedThisMonth = Map<String, int>.from(j['deletedThisMonth'] ?? {});
     adminChecks = (j['adminChecks'] as Map? ?? {})
         .map((k, v) => MapEntry(k as String, Map<String, bool>.from(v as Map)));
@@ -354,7 +371,7 @@ class AppState extends ChangeNotifier {
   /// [kg] is the total weight; [gate] means send by bus / car gate.
   Quote? quote(Seller s, String city,
       {required int qty, double kg = 0, required PayMethod m, required int goods, bool gate = false}) {
-    final local = city == s.city;
+    final local = s.isLocal(city);
     int base, extra = 0;
     String days;
     if (gate) {
@@ -394,11 +411,11 @@ class AppState extends ChangeNotifier {
 
   /// Cities a seller delivers to, for the buyer's dropdown hint.
   bool delivers(Seller s, String city) =>
-      city == s.city || !s.noOtherCities || s.rates.any((r) => r.city == city) || s.gate;
+      s.isLocal(city) || !s.noOtherCities || s.rates.any((r) => r.city == city) || s.gate;
 
   /// What a buyer still needs to add for free delivery, or null.
   int? freeGap(Seller s, String city, int goods) {
-    if (s.freeOver <= 0 || goods >= s.freeOver || (s.freeLocalOnly && city != s.city)) return null;
+    if (s.freeOver <= 0 || goods >= s.freeOver || (s.freeLocalOnly && !s.isLocal(city))) return null;
     return s.freeOver - goods;
   }
 
@@ -406,7 +423,7 @@ class AppState extends ChangeNotifier {
     final w = [if (s.kpay != null) PayMethod.kpay, if (s.wave != null) PayMethod.wave];
     if (pickup) return [...w, PayMethod.shop];
     if (gate) return w;
-    return [...w, if (s.cod && (!s.codLocalOnly || city == s.city)) PayMethod.cod];
+    return [...w, if (s.cod && (!s.codLocalOnly || s.isLocal(city))) PayMethod.cod];
   }
 
   String _nextOrderId() {
@@ -621,15 +638,9 @@ class AppState extends ChangeNotifier {
   /// Saves all delivery settings from an edited copy of the shop.
   Msg? saveDeliverySettings(Seller d) {
     if (d.codPercent && d.codPct > 20) return const Msg('COD % ကို 20 အောက် ထားပါ', 'Keep COD % at 20 or less');
-    if (d.extraMode == ExtraMode.weight && d.perKg <= 0) {
-      return const Msg('၁ ကီလိုတိုး ပို့ခ ထည့်ပါ', 'Enter the fee for each extra kg');
-    }
-    if (d.extraMode == ExtraMode.item && d.deliveryPerItem <= 0) {
-      return const Msg('ပစ္စည်းတစ်ခုတိုး ပို့ခ ထည့်ပါ', 'Enter the fee for each extra item');
-    }
-    final seen = <String>{};
+    final seen = <String>{d.city, ...d.localCities};
     for (final r in d.rates) {
-      if (r.city == d.city || !seen.add(r.city)) {
+      if (!seen.add(r.city)) {
         return Msg('${r.city} ကို နှစ်ခါ ထည့်ထားသည်', '${r.city} is listed twice');
       }
     }
@@ -638,17 +649,18 @@ class AppState extends ChangeNotifier {
       ..city = d.city
       ..delivery = d.delivery
       ..daysLocal = d.daysLocal.trim()
+      ..localCities = [...d.localCities.where((c) => c != d.city)]
       ..rates = [for (final r in d.rates) CityRate(r.city, r.fee, r.days.trim())]
       ..deliveryOther = d.deliveryOther
       ..daysOther = d.daysOther.trim()
       ..noOtherCities = d.noOtherCities
-      ..extraMode = d.extraMode
+      ..extraMode = ExtraMode.none
       ..deliveryPerItem = d.deliveryPerItem
       ..kgIncluded = d.kgIncluded
       ..perKg = d.perKg
       ..freeOver = d.freeOver
       ..freeLocalOnly = d.freeLocalOnly
-      ..gate = d.gate
+      ..gate = false
       ..gateFee = d.gateFee
       ..gateDays = d.gateDays.trim()
       ..gateNote = d.gateNote.trim()

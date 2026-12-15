@@ -26,14 +26,16 @@ const bannedWords = [
 
 const cities = [
   'Yangon', 'Mandalay', 'Nay Pyi Taw', 'Bago', 'Mawlamyine', 'Taunggyi', 'Pathein', 'Monywa', 'Magway', 'Pyay',
-  'Meiktila', 'Myitkyina', 'Sittwe', 'Dawei', 'Lashio', 'Hpa-An',
+  'Meiktila', 'Myitkyina', 'Sittwe', 'Dawei', 'Lashio', 'Hpa-An', 'Thanlyin', 'Sagaing', 'Pyin Oo Lwin', 'Myeik',
+  'Hinthada',
 ];
 
 const cityMm = {
   'Yangon': 'ရန်ကုန်', 'Mandalay': 'မန္တလေး', 'Nay Pyi Taw': 'နေပြည်တော်', 'Bago': 'ပဲခူး',
   'Mawlamyine': 'မော်လမြိုင်', 'Taunggyi': 'တောင်ကြီး', 'Pathein': 'ပုသိမ်', 'Monywa': 'မုံရွာ', 'Magway': 'မကွေး',
   'Pyay': 'ပြည်', 'Meiktila': 'မိတ္ထီလာ', 'Myitkyina': 'မြစ်ကြီးနား', 'Sittwe': 'စစ်တွေ', 'Dawei': 'ထားဝယ်',
-  'Lashio': 'လားရှိုး', 'Hpa-An': 'ဘားအံ',
+  'Lashio': 'လားရှိုး', 'Hpa-An': 'ဘားအံ', 'Thanlyin': 'သန်လျင်', 'Sagaing': 'စစ်ကိုင်း', 'Pyin Oo Lwin': 'ပြင်ဦးလွင်',
+  'Myeik': 'မြိတ်', 'Hinthada': 'ဟင်္သာတ',
 };
 
 const _swatches = {

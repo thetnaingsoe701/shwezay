@@ -423,26 +423,17 @@ String ks(BuildContext c, int n) => money(n, mm: c.mm);
 /// Delivery rules, one per line, for product and shop pages.
 String deliveryLine(BuildContext c, Seller s) {
   String days(String d) => d.trim().isEmpty ? '' : c.t(' (${d.trim()} ရက်)', ' (${d.trim()} days)');
-  final parts = <String>['${c.city(s.city)} ${ks(c, s.delivery)}${days(s.daysLocal)}'];
+  final parts = <String>['${[s.city, ...s.localCities].map(c.city).join(', ')} ${ks(c, s.delivery)}${days(s.daysLocal)}'];
   for (final r in s.rates) {
     parts.add('${c.city(r.city)} ${ks(c, r.fee)}${days(r.days)}');
   }
   parts.add(s.noOtherCities
       ? c.t('အခြားမြို့ မပို့', 'No other cities')
       : '${c.t('အခြားမြို့', 'Other cities')} ${ks(c, s.deliveryOther)}${days(s.daysOther)}');
-  switch (s.extraMode) {
-    case ExtraMode.item when s.deliveryPerItem > 0:
-      parts.add('+${ks(c, s.deliveryPerItem)} ${c.t('/ နောက်ထပ်တစ်ခု', 'per extra item')}');
-    case ExtraMode.weight when s.perKg > 0:
-      final inc = '${s.kgIncluded}'.replaceAll(RegExp(r'\.0$'), '');
-      parts.add(c.t('$inc kg ကျော်လျှင် 1 kg လျှင် +${ks(c, s.perKg)}', '+${ks(c, s.perKg)} per kg over $inc kg'));
-    default:
-  }
   if (s.freeOver > 0) {
     parts.add(c.t('${ks(c, s.freeOver)} နှင့်အထက် ပို့ခ အခမဲ့${s.freeLocalOnly ? ' (${c.city(s.city)} တွင်သာ)' : ''}',
         'Free delivery over ${ks(c, s.freeOver)}${s.freeLocalOnly ? ' (${c.city(s.city)} only)' : ''}'));
   }
-  if (s.gate) parts.add(c.t('ကားဂိတ်ပို့ ${ks(c, s.gateFee)} + ကားခ', 'Bus gate ${ks(c, s.gateFee)} + bus fare'));
   if (s.cod) {
     parts.add('COD fee ${s.codPercent ? '${s.codPct}%' : ks(c, s.codFee)}${s.codLocalOnly ? c.t(' (မြို့တူသာ)', ' (same city only)') : ''}');
   }

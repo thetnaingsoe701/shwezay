@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
-import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../theme.dart';
@@ -45,7 +44,7 @@ class _ApplyPageState extends State<ApplyPage> {
   void initState() {
     super.initState();
     final s = AppScope.read(context).myShop!;
-    city = cities.contains(s.city) ? s.city : 'Yangon';
+    city = AppScope.read(context).allCities.contains(s.city) ? s.city : 'Yangon';
     phone.text = s.phone;
     kpayName.text = s.owner;
     waveName.text = s.owner;
@@ -91,7 +90,7 @@ class _ApplyPageState extends State<ApplyPage> {
         DropdownButtonFormField<String>(
           initialValue: city,
           decoration: InputDecoration(labelText: context.t('ဆိုင်ရှိရာမြို့', 'Shop city')),
-          items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
+          items: [for (final c in AppScope.of(context).allCities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
           onChanged: (v) => setState(() => city = v!),
         ),
         const SizedBox(height: 12),

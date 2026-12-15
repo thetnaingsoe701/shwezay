@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
-import '../../data/catalog.dart';
 import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -28,7 +27,7 @@ class _ProfilePageState extends State<ProfilePage> {
     address.text = b.address;
     kpay.text = b.refundKpay;
     wave.text = b.refundWave;
-    city = cities.contains(b.city) ? b.city : 'Yangon';
+    city = AppScope.read(context).allCities.contains(b.city) ? b.city : 'Yangon';
   }
 
   @override
@@ -73,7 +72,7 @@ class _ProfilePageState extends State<ProfilePage> {
           DropdownButtonFormField<String>(
             initialValue: city,
             decoration: InputDecoration(labelText: context.t('မြို့', 'City')),
-            items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
+            items: [for (final c in AppScope.of(context).allCities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
             onChanged: (v) => setState(() => city = v!),
           ),
           const SizedBox(height: 12),

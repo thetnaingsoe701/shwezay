@@ -14,7 +14,7 @@ void main() {
     final s = await fresh();
     final hla = s.seller('s1')!;
     final ygn = s.quote(hla, 'Yangon', qty: 2, m: PayMethod.cod, goods: 24000)!;
-    expect(ygn.ship, 3000); // 2,500 + 500 extra item
+    expect(ygn.ship, 2500); // one fee per order
     expect(ygn.cod, 1000);
     expect(s.payMethods(hla, 'Mandalay', pickup: false), isNot(contains(PayMethod.cod)));
     expect(s.payMethods(hla, 'Yangon', pickup: true), contains(PayMethod.shop));
@@ -22,24 +22,23 @@ void main() {
     expect(s.quote(bago, 'Bago', qty: 1, m: PayMethod.cod, goods: 30000)!.cod, 600); // 2% rounded up to 50
   });
 
-  test('city price list, weight, free delivery and bus gate', () async {
+  test('own cities, city price list, free delivery, added city', () async {
     final s = await fresh();
     final hla = s.seller('s1')!;
     final mdy = s.quote(hla, 'Mandalay', qty: 1, m: PayMethod.kpay, goods: 20000)!;
     expect(mdy.base, 4000); // city price list
     expect(mdy.days, '2-4');
+    expect(s.quote(hla, 'Thanlyin', qty: 3, m: PayMethod.kpay, goods: 20000)!.ship, 2500); // same price as Yangon
+    expect(s.payMethods(hla, 'Thanlyin', pickup: false), contains(PayMethod.cod)); // counts as my city
     expect(s.quote(hla, 'Taunggyi', qty: 1, m: PayMethod.kpay, goods: 20000)!.base, 4500); // other cities
-    expect(s.quote(hla, 'Yangon', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0); // free over 60,000 in Yangon
-    expect(s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 5000); // not free outside Yangon
-    final gate = s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 20000, gate: true)!;
-    expect(gate.ship, 1500);
-    expect(s.quote(hla, 'Yangon', qty: 1, m: PayMethod.kpay, goods: 20000, gate: true), isNull);
-    expect(s.payMethods(hla, 'Mandalay', pickup: false, gate: true), isNot(contains(PayMethod.cod)));
-    final phones = s.seller('s2')!; // by weight: 1 kg included, 1,000 per extra kg
-    expect(s.quote(phones, 'Mandalay', qty: 1, kg: 2.3, m: PayMethod.kpay, goods: 1000)!.ship, 4000 + 2000);
-    expect(s.quote(phones, 'Mandalay', qty: 1, kg: 0.5, m: PayMethod.kpay, goods: 1000)!.ship, 4000);
+    expect(s.quote(hla, 'Yangon', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0); // free over 60,000
+    expect(s.quote(hla, 'Thanlyin', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0);
+    expect(s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 4000); // not free there
     expect(s.freeGap(hla, 'Yangon', 50000), 10000);
-    expect(s.freeGap(hla, 'Mandalay', 50000), isNull);
+    expect(s.addCity(' hmawbi '), 'Hmawbi');
+    expect(s.addCity('Hmawbi'), 'Hmawbi'); // no duplicate
+    expect(s.addCity('ရန်ကုန်'), 'Yangon');
+    expect(s.allCities, contains('Hmawbi'));
   });
 
   test('buyer places a pickup order and seller hands over with the code', () async {

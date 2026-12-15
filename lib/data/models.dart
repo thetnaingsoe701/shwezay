@@ -55,6 +55,7 @@ class Seller {
   String daysLocal;
   String daysOther;
   List<CityRate> rates; // prices for named cities, besides the shop's own
+  List<String> localCities; // more cities charged the same as the shop's own city
   ExtraMode extraMode;
   double kgIncluded; // weight included in the base fee
   int perKg; // per extra kg (or part of one)
@@ -108,6 +109,7 @@ class Seller {
     this.daysLocal = '1-2',
     this.daysOther = '3-5',
     List<CityRate>? rates,
+    List<String>? localCities,
     ExtraMode? extraMode,
     this.kgIncluded = 1,
     this.perKg = 0,
@@ -135,10 +137,14 @@ class Seller {
   })  : nameMm = nameMm ?? name,
         deliveryOther = deliveryOther ?? delivery,
         rates = rates ?? [],
+        localCities = localCities ?? [],
         extraMode = extraMode ?? (deliveryPerItem > 0 ? ExtraMode.item : ExtraMode.none),
         docs = docs ?? {};
 
   bool get live => status == SellerStatus.approved;
+
+  /// The shop's own city, or one charged the same.
+  bool isLocal(String c) => c == city || localCities.contains(c);
 
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'nameMm': nameMm, 'owner': owner, 'email': email, 'password': password,
@@ -147,7 +153,7 @@ class Seller {
         'kpay': kpay?.toJson(), 'wave': wave?.toJson(),
         'delivery': delivery, 'deliveryOther': deliveryOther, 'deliveryPerItem': deliveryPerItem,
         'noOtherCities': noOtherCities, 'daysLocal': daysLocal, 'daysOther': daysOther,
-        'rates': rates.map((e) => e.toJson()).toList(), 'extraMode': extraMode.name, 'kgIncluded': kgIncluded,
+        'rates': rates.map((e) => e.toJson()).toList(), 'localCities': localCities, 'extraMode': extraMode.name, 'kgIncluded': kgIncluded,
         'perKg': perKg, 'freeOver': freeOver, 'freeLocalOnly': freeLocalOnly, 'gate': gate, 'gateFee': gateFee,
         'gateDays': gateDays, 'gateNote': gateNote, 'cod': cod, 'codPercent': codPercent, 'codFee': codFee, 'codPct': codPct,
         'codLocalOnly': codLocalOnly, 'pickup': pickup, 'pickupAddress': pickupAddress,
@@ -165,6 +171,7 @@ class Seller {
         wave: j['wave'] == null ? null : Wallet.fromJson(Map<String, dynamic>.from(j['wave'])),
         delivery: j['delivery'] ?? 0, deliveryOther: j['deliveryOther'], deliveryPerItem: j['deliveryPerItem'] ?? 0,
         noOtherCities: j['noOtherCities'] ?? false, daysLocal: j['daysLocal'] ?? '1-2', daysOther: j['daysOther'] ?? '3-5',
+        localCities: List<String>.from(j['localCities'] ?? []),
         rates: [for (final x in (j['rates'] ?? [])) CityRate.fromJson(Map<String, dynamic>.from(x))],
         extraMode: j['extraMode'] == null ? null : ExtraMode.values.byName(j['extraMode']),
         kgIncluded: (j['kgIncluded'] ?? 1).toDouble(), perKg: j['perKg'] ?? 0, freeOver: j['freeOver'] ?? 0,

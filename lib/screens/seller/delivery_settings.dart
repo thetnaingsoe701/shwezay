@@ -1,14 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
-import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 
-/// Seller's delivery fee settings: own city, city price list, other cities,
-/// bigger orders (per item or weight), free delivery, bus gate, COD, and a calculator.
+/// Seller's delivery fee settings: own cities, city price list, other cities,
+/// free delivery, COD, and a calculator.
 class DeliveryTab extends StatefulWidget {
   const DeliveryTab({super.key});
   @override
@@ -27,15 +26,12 @@ String digits2(String s) => s.split('').map((ch) {
 
 class _DeliveryTabState extends State<DeliveryTab> {
   late Seller d = Seller.fromJson(AppScope.read(context).myShop!.toJson());
-  int _v = 0; // bumps to rebuild fields after reset
+  int _v = 0; // bumps to rebuild fields after undo
 
   // calculator
   String calcCity = 'Mandalay';
-  int calcQty = 2;
-  double calcKg = 1.5;
   int calcGoods = 40000;
   bool calcCod = false;
-  bool calcGate = false;
 
   void up(VoidCallback f) => setState(f);
 
@@ -50,43 +46,86 @@ class _DeliveryTabState extends State<DeliveryTab> {
         ),
       );
 
-  Widget text(String label, String value, ValueChanged<String> on, {String? hint, Key? key, String? suffix, int lines = 1}) => Padding(
+  Widget text(String label, String value, ValueChanged<String> on, {String? hint, Key? key, String? suffix}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextFormField(
           key: key ?? ValueKey('$label$_v'),
           initialValue: value,
-          maxLines: lines,
           decoration: InputDecoration(labelText: label, hintText: hint, suffixText: suffix),
           onChanged: (v) => up(() => on(v)),
         ),
       );
 
-  Future<void> addCity() async {
-    final taken = {d.city, ...d.rates.map((r) => r.city)};
-    final left = cities.where((c) => !taken.contains(c)).toList();
-    if (left.isEmpty) return toast(context, context.t('မြို့အားလုံး ထည့်ပြီးပါပြီ', 'All cities are already listed'));
+  /// Lets the seller pick a city not used yet, or type a new one.
+  Future<String?> pickCity() async {
+    final st = AppScope.read(context);
+    final taken = {d.city, ...d.localCities, ...d.rates.map((r) => r.city)};
+    final left = st.allCities.where((c) => !taken.contains(c)).toList();
     final pick = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => ListView(shrinkWrap: true, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text(ctx.t('မြို့ ရွေးပါ', 'Choose a city'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .7),
+          child: ListView(shrinkWrap: true, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(ctx.t('မြို့ ရွေးပါ', 'Choose a city'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: Brand.green),
+              title: Text(ctx.t('စာရင်းတွင် မပါသော မြို့ ရိုက်ထည့်ရန်', 'Type a city not in the list'),
+                  style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
+              onTap: () => Navigator.pop(ctx, '\u0000type'),
+            ),
+            const Divider(height: 1),
+            for (final c in left) ListTile(leading: const Icon(Icons.location_city_outlined), title: Text(ctx.city(c)), onTap: () => Navigator.pop(ctx, c)),
+          ]),
         ),
-        for (final c in left) ListTile(leading: const Icon(Icons.location_city_outlined), title: Text(ctx.city(c)), onTap: () => Navigator.pop(ctx, c)),
-      ]),
+      ),
     );
-    if (pick != null) up(() => d.rates.add(CityRate(pick, d.deliveryOther, d.daysOther)));
+    if (pick != '\u0000type' || !mounted) return pick;
+    final ctl = TextEditingController();
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.t('မြို့အမည်', 'City name')),
+        content: TextField(controller: ctl, autofocus: true, decoration: InputDecoration(hintText: ctx.t('ဥပမာ Hmawbi', 'e.g. Hmawbi'))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.t('မလုပ်တော့', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: Text(ctx.t('ထည့်မည်', 'Add'))),
+        ],
+      ),
+    );
+    if (typed == null || typed.trim().length < 2) return null;
+    final name = st.addCity(typed);
+    if (taken.contains(name)) {
+      if (mounted) toast(context, context.t('ဤမြို့ ထည့်ပြီးသား', 'That city is already listed'));
+      return null;
+    }
+    return name;
+  }
+
+  Future<void> deleteRate(CityRate r) async {
+    if (await confirm(context,
+        title: context.t('${context.city(r.city)} ကို ဖျက်မည်လား', 'Delete ${r.city}?'),
+        body: context.t('ဤမြို့သည် "ကျန်မြို့များ" ဈေးနှုန်းသို့ ပြန်သွားမည် (ပိတ်ထားလျှင် မပို့ပါ)။ သိမ်းမှ အတည်ဖြစ်မည်။',
+            'This city will use the "other cities" price (or not be served if that is off). Tap Save to keep the change.'),
+        ok: context.t('ဖျက်မည်', 'Delete'),
+        danger: true)) {
+      up(() => d.rates.remove(r));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
-    final mmk = context.t('ကျပ်', 'MMK');
-    if (calcCity == d.city && !cities.contains(calcCity)) calcCity = cities.first;
-    final q = st.quote(d, calcCity,
-        qty: calcQty, kg: calcKg, m: calcCod ? PayMethod.cod : PayMethod.kpay, goods: calcGoods, gate: calcGate);
-    final codOk = !calcGate && d.cod && (!d.codLocalOnly || calcCity == d.city);
+    final all = st.allCities;
+    if (!all.contains(calcCity)) calcCity = all.first;
+    final q = st.quote(d, calcCity, qty: 1, m: calcCod ? PayMethod.cod : PayMethod.kpay, goods: calcGoods);
+    final codOk = d.cod && (!d.codLocalOnly || d.isLocal(calcCity));
+    final deleteBtn = TextButton.styleFrom(foregroundColor: Brand.red, padding: const EdgeInsets.symmetric(horizontal: 8));
 
     return Column(children: [
       Expanded(
@@ -94,15 +133,16 @@ class _DeliveryTabState extends State<DeliveryTab> {
           Banner2(context.t('ဝယ်သူ ပေးရမည့် ပို့ခကို ဤနေရာတွင် သတ်မှတ်ပါ။ အောက်ဆုံးရှိ တွက်စက်ဖြင့် စစ်ကြည့်ပြီးမှ သိမ်းပါ။',
               'Set what buyers pay for delivery here. Check it with the calculator at the bottom, then save.')),
 
-          // 1. own city
+          // 1. own cities
           Section(title: context.t('၁။ ဆိုင်ရှိရာမြို့', '1. Your city'), children: [
             DropdownButtonFormField<String>(
-              key: ValueKey('city$_v'),
-              initialValue: cities.contains(d.city) ? d.city : 'Yangon',
+              key: ValueKey('city$_v${all.length}'),
+              initialValue: all.contains(d.city) ? d.city : 'Yangon',
               decoration: InputDecoration(labelText: context.t('ဆိုင်ရှိရာမြို့', 'Your shop\'s city')),
-              items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
+              items: [for (final c in all) DropdownMenuItem(value: c, child: Text(context.city(c)))],
               onChanged: (v) => up(() {
                 d.city = v!;
+                d.localCities.remove(v);
                 d.rates.removeWhere((r) => r.city == v);
               }),
             ),
@@ -112,35 +152,74 @@ class _DeliveryTabState extends State<DeliveryTab> {
               const SizedBox(width: 10),
               Expanded(flex: 2, child: text(context.t('ကြာချိန်', 'Days'), d.daysLocal, (v) => d.daysLocal = v, hint: '1-2', suffix: context.t('ရက်', 'days'))),
             ]),
+            Text(context.t('ဤဈေးနှုန်းအတိုင်း ပို့သော အခြားမြို့များ', 'Other cities at this same price'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              Chip(label: Text(context.city(d.city)), avatar: const Icon(Icons.storefront_outlined, size: 18)),
+              for (final c in d.localCities)
+                InputChip(
+                  label: Text(context.city(c)),
+                  deleteIcon: const Icon(Icons.close_rounded, size: 18),
+                  deleteButtonTooltipMessage: context.t('ဖျက်ရန်', 'Delete'),
+                  onDeleted: () => up(() => d.localCities.remove(c)),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.add_rounded, size: 18, color: Brand.green),
+                label: Text(context.t('မြို့ ထည့်ရန်', 'Add city'), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
+                onPressed: () async {
+                  final c = await pickCity();
+                  if (c != null) up(() => d.localCities.add(c));
+                },
+              ),
+            ]),
           ]),
 
           // 2. city price list
           Section(title: context.t('၂။ မြို့အလိုက် ပို့ခ', '2. Price for each city'), children: [
-            Text(context.t('မြို့တစ်မြို့ချင်း ပို့ခ မတူလျှင် ဤနေရာတွင် ထည့်ပါ။', 'Add cities that have their own price.'),
-                style: const TextStyle(color: Brand.muted)),
+            Text(context.t('ပို့ခ မတူသော မြို့များကို ထည့်ပါ။', 'Add cities that have a different price.'), style: const TextStyle(color: Brand.muted)),
             const SizedBox(height: 12),
             for (final r in d.rates)
-              Row(key: ObjectKey(r), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  width: 96,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Text(context.city(r.city), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Container(
+                key: ObjectKey(r),
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.fromLTRB(12, 6, 4, 0),
+                decoration: BoxDecoration(border: Border.all(color: Brand.line), borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    const Icon(Icons.location_city_outlined, size: 20, color: Brand.muted),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(context.city(r.city), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+                    TextButton.icon(
+                      style: deleteBtn,
+                      onPressed: () => deleteRate(r),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                      label: Text(context.t('ဖျက်ရန်', 'Delete')),
+                    ),
+                  ]),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(flex: 3, child: num(context.t('ပို့ခ', 'Fee'), r.fee, (v) => r.fee = v, key: ValueKey('f${identityHashCode(r)}$_v'))),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          flex: 2,
+                          child: text(context.t('ကြာချိန်', 'Days'), r.days, (v) => r.days = v,
+                              hint: '2-3', suffix: context.t('ရက်', 'days'), key: ValueKey('d${identityHashCode(r)}$_v'))),
+                    ]),
                   ),
-                ),
-                Expanded(flex: 3, child: num(context.t('ပို့ခ', 'Fee'), r.fee, (v) => r.fee = v, key: ValueKey('f${identityHashCode(r)}$_v'))),
-                const SizedBox(width: 8),
-                Expanded(flex: 2, child: text(context.t('ရက်', 'Days'), r.days, (v) => r.days = v, hint: '2-3', key: ValueKey('d${identityHashCode(r)}$_v'))),
-                IconButton(
-                  tooltip: context.t('ဖယ်ရန်', 'Remove'),
-                  padding: const EdgeInsets.only(top: 12),
-                  onPressed: () => up(() => d.rates.remove(r)),
-                  icon: const Icon(Icons.close_rounded, color: Brand.muted),
-                ),
-              ]),
+                ]),
+              ),
             Align(
               alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(onPressed: addCity, icon: const Icon(Icons.add_rounded), label: Text(context.t('မြို့ ထည့်ရန်', 'Add city'))),
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final c = await pickCity();
+                  if (c != null) up(() => d.rates.add(CityRate(c, d.deliveryOther, d.daysOther)));
+                },
+                icon: const Icon(Icons.add_rounded),
+                label: Text(context.t('မြို့ ထည့်ရန်', 'Add city')),
+              ),
             ),
             const Divider(height: 28),
             SwitchListTile(
@@ -158,40 +237,8 @@ class _DeliveryTabState extends State<DeliveryTab> {
               ]),
           ]),
 
-          // 3. bigger orders
-          Section(title: context.t('၃။ ပစ္စည်းများလျှင် / လေးလျှင်', '3. Bigger or heavier orders'), children: [
-            SegmentedButton<ExtraMode>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: ExtraMode.none, label: Text(context.t('မပေါင်း', 'No extra'))),
-                ButtonSegment(value: ExtraMode.item, label: Text(context.t('အရေအတွက်', 'Per item'))),
-                ButtonSegment(value: ExtraMode.weight, label: Text(context.t('အလေးချိန်', 'By weight'))),
-              ],
-              selected: {d.extraMode},
-              onSelectionChanged: (v) => up(() => d.extraMode = v.first),
-            ),
-            const SizedBox(height: 12),
-            if (d.extraMode == ExtraMode.item)
-              num(context.t('ပစ္စည်း တစ်ခုတိုးတိုင်း ထပ်ပေါင်း', 'Add for each extra item'), d.deliveryPerItem, (v) => d.deliveryPerItem = v, hint: '500'),
-            if (d.extraMode == ExtraMode.weight) ...[
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                  child: text(context.t('ပို့ခတွင် ပါဝင်သော အလေးချိန်', 'Weight included'), d.kgIncluded == 0 ? '' : '${d.kgIncluded}'.replaceAll(RegExp(r'\.0$'), ''),
-                      (v) => d.kgIncluded = _dbl(v), hint: '1', suffix: 'kg'),
-                ),
-                const SizedBox(width: 10),
-                Expanded(child: num(context.t('၁ kg တိုးတိုင်း', 'Each extra kg'), d.perKg, (v) => d.perKg = v, hint: '1000')),
-              ]),
-              Text(context.t('ပစ္စည်းတစ်ခုချင်း၏ အလေးချိန်ကို ပစ္စည်း › ပြင်ရန် တွင် ထည့်ပါ။ kg မပြည့်လျှင် ၁ kg ဟု တွက်သည်။',
-                  'Set each product\'s weight in Products › Edit. Part of a kg counts as a full kg.'),
-                  style: const TextStyle(color: Brand.muted, fontSize: 13)),
-            ],
-            if (d.extraMode == ExtraMode.none)
-              Text(context.t('ပစ္စည်း ဘယ်နှခုဝယ်ဝယ် ပို့ခ တစ်ခါသာ ယူသည်။', 'One delivery fee, however many items.'), style: const TextStyle(color: Brand.muted)),
-          ]),
-
-          // 4. free delivery
-          Section(title: context.t('၄။ ပို့ခ အခမဲ့', '4. Free delivery'), children: [
+          // 3. free delivery
+          Section(title: context.t('၃။ ပို့ခ အခမဲ့', '3. Free delivery'), children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: d.freeOver > 0,
@@ -203,33 +250,12 @@ class _DeliveryTabState extends State<DeliveryTab> {
             ),
             if (d.freeOver > 0) ...[
               num(context.t('ပစ္စည်းဖိုး အနည်းဆုံး', 'Minimum goods amount'), d.freeOver, (v) => d.freeOver = v, hint: '50000'),
-              Tick(d.freeLocalOnly, (v) => up(() => d.freeLocalOnly = v), context.t('ဆိုင်ရှိရာမြို့တွင်သာ', 'Only in my city')),
+              Tick(d.freeLocalOnly, (v) => up(() => d.freeLocalOnly = v), context.t('ဆိုင်ရှိရာမြို့ (၁) တွင်သာ', 'Only in my cities (part 1)')),
             ],
           ]),
 
-          // 5. bus gate
-          Section(title: context.t('၅။ ကားဂိတ်မှ ပို့ခြင်း', '5. Send by bus / car gate'), children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: d.gate,
-              onChanged: (v) => up(() => d.gate = v),
-              title: Text(context.t('အခြားမြို့များသို့ ကားဂိတ်မှ ပို့ပေးသည်', 'I can send to other cities by highway bus')),
-              subtitle: Text(context.t('ဝယ်သူက ကားခကို ဂိတ်တွင် ပေးပြီး ကိုယ်တိုင် ထုတ်ယူသည်။ COD မရပါ။',
-                  'The buyer pays the bus fare at the gate and collects the parcel. No COD.')),
-            ),
-            if (d.gate) ...[
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 3, child: num(context.t('ဂိတ်ပို့ခ (သင်ယူမည်)', 'Your fee to the gate'), d.gateFee, (v) => d.gateFee = v, hint: '1500')),
-                const SizedBox(width: 10),
-                Expanded(flex: 2, child: text(context.t('ကြာချိန်', 'Days'), d.gateDays, (v) => d.gateDays = v, hint: '1-2', suffix: context.t('ရက်', 'days'))),
-              ]),
-              text(context.t('ဝယ်သူအတွက် မှတ်ချက် (ကားလိုင်း စသည်)', 'Note for buyers (bus line etc.)'), d.gateNote, (v) => d.gateNote = v,
-                  hint: context.t('ဥပမာ - ရွှေမန္တလာ ကားလိုင်းဖြင့် ပို့သည်', 'e.g. Sent by Shwe Mandalar Express'), lines: 2),
-            ],
-          ]),
-
-          // 6. COD
-          Section(title: context.t('၆။ COD (ပစ္စည်းရောက်ငွေချေ)', '6. Cash on delivery (COD)'), children: [
+          // 4. COD
+          Section(title: context.t('၄။ COD (ပစ္စည်းရောက်ငွေချေ)', '4. Cash on delivery (COD)'), children: [
             SwitchListTile(contentPadding: EdgeInsets.zero, value: d.cod, onChanged: (v) => up(() => d.cod = v), title: Text(context.t('COD လက်ခံသည်', 'Accept cash on delivery'))),
             if (d.cod) ...[
               SegmentedButton<bool>(
@@ -242,11 +268,11 @@ class _DeliveryTabState extends State<DeliveryTab> {
                 text(context.t('ရာခိုင်နှုန်း', 'Percent'), d.codPct == 0 ? '' : '${d.codPct}', (v) => d.codPct = _dbl(v), hint: '2', suffix: '%')
               else
                 num('COD fee', d.codFee, (v) => d.codFee = v, hint: '1000'),
-              Tick(d.codLocalOnly, (v) => up(() => d.codLocalOnly = v), context.t('COD ကို ဆိုင်ရှိရာမြို့တွင်သာ လက်ခံသည်', 'Accept COD only in my city')),
+              Tick(d.codLocalOnly, (v) => up(() => d.codLocalOnly = v), context.t('COD ကို ဆိုင်ရှိရာမြို့ (၁) တွင်သာ လက်ခံသည်', 'Accept COD only in my cities (part 1)')),
             ],
           ]),
 
-          // 7. calculator
+          // calculator
           Card(
             color: Brand.goldLight,
             child: Padding(
@@ -262,63 +288,33 @@ class _DeliveryTabState extends State<DeliveryTab> {
                     style: const TextStyle(color: Brand.muted, fontSize: 12)),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  key: ValueKey('calc${all.length}'),
                   initialValue: calcCity,
                   decoration: InputDecoration(labelText: context.t('ဝယ်သူ့မြို့', 'Buyer\'s city'), filled: true, fillColor: Colors.white),
-                  items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
+                  items: [for (final c in all) DropdownMenuItem(value: c, child: Text(context.city(c)))],
                   onChanged: (v) => up(() => calcCity = v!),
                 ),
                 const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: '$calcGoods',
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: context.t('ပစ္စည်းဖိုး', 'Goods'), suffixText: mmk, filled: true, fillColor: Colors.white),
-                      onChanged: (v) => up(() => calcGoods = _int(v)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 86,
-                    child: TextFormField(
-                      initialValue: '$calcKg',
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'kg', filled: true, fillColor: Colors.white),
-                      onChanged: (v) => up(() => calcKg = _dbl(v)),
-                    ),
-                  ),
-                ]),
+                TextFormField(
+                  initialValue: '$calcGoods',
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: context.t('ပစ္စည်းဖိုး', 'Goods'), suffixText: context.t('ကျပ်', 'MMK'), filled: true, fillColor: Colors.white),
+                  onChanged: (v) => up(() => calcGoods = _int(v)),
+                ),
                 const SizedBox(height: 8),
-                Row(children: [
-                  Text(context.t('အရေအတွက်', 'Items')),
-                  IconButton(onPressed: calcQty > 1 ? () => up(() => calcQty--) : null, icon: const Icon(Icons.remove_circle_outline)),
-                  Text(digits(calcQty), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  IconButton(onPressed: () => up(() => calcQty++), icon: const Icon(Icons.add_circle_outline)),
-                ]),
-                Wrap(spacing: 8, runSpacing: 4, children: [
-                  FilterChip(label: const Text('COD'), selected: calcCod, onSelected: (v) => up(() => calcCod = v)),
-                  if (d.gate) FilterChip(label: Text(context.t('ကားဂိတ်', 'Bus gate')), selected: calcGate, onSelected: (v) => up(() => calcGate = v)),
-                ]),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilterChip(label: const Text('COD'), selected: calcCod, onSelected: (v) => up(() => calcCod = v)),
+                ),
                 const Divider(height: 24),
                 if (q == null)
-                  Text(
-                      calcGate && calcCity == d.city
-                          ? context.t('မြို့တွင်းကို ကားဂိတ်ဖြင့် မပို့ပါ', 'Bus gate is for other cities only')
-                          : context.t('ဤမြို့သို့ မပို့ပါ', 'You don\'t deliver to this city'),
-                      style: const TextStyle(color: Brand.red, fontWeight: FontWeight.w700))
+                  Text(context.t('ဤမြို့သို့ မပို့ပါ', 'You don\'t deliver to this city'), style: const TextStyle(color: Brand.red, fontWeight: FontWeight.w700))
                 else ...[
-                  if (q.free)
-                    KV(context.t('ပို့ခ', 'Delivery'), context.t('အခမဲ့', 'FREE'))
-                  else ...[
-                    KV(q.gate ? context.t('ကားဂိတ်ပို့ခ', 'To bus gate') : context.t('ပို့ခ', 'Delivery'), ks(context, q.base)),
-                    if (q.extra > 0)
-                      KV(d.extraMode == ExtraMode.weight ? context.t('အလေးချိန် ထပ်ပေါင်း', 'Extra weight') : context.t('ပစ္စည်း ထပ်ပေါင်း', 'Extra items'), ks(context, q.extra)),
-                  ],
+                  KV(context.t('ပို့ခ', 'Delivery'), q.free ? context.t('အခမဲ့', 'FREE') : ks(context, q.base)),
                   if (calcCod) KV('COD fee', codOk ? ks(context, q.cod) : context.t('COD မရ', 'No COD here')),
                   KV(context.t('ကြာချိန်', 'Time'), q.days.isEmpty ? '—' : daysText(context, q.days)),
                   const Divider(),
                   KV(context.t('ဝယ်သူ ပေးရမည်', 'Buyer pays'), ks(context, calcGoods + q.ship + (calcCod && codOk ? q.cod : 0)), big: true),
-                  if (q.gate) Text(context.t('+ ကားခ (ဂိတ်တွင် ဝယ်သူပေး)', '+ bus fare (buyer pays at the gate)'), style: const TextStyle(color: Brand.muted, fontSize: 12)),
                 ],
               ]),
             ),

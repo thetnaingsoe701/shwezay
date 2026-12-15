@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
-import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../theme.dart';
@@ -18,7 +17,6 @@ class CheckoutPage extends StatefulWidget {
 
 class _CheckoutPageState extends State<CheckoutPage> {
   bool pickup = false;
-  bool gate = false;
   late String city;
   PayMethod? method;
   String? proof;
@@ -30,7 +28,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   void initState() {
     super.initState();
     final me = AppScope.read(context).me!;
-    city = cities.contains(me.city) ? me.city : 'Yangon';
+    city = AppScope.read(context).allCities.contains(me.city) ? me.city : 'Yangon';
     address.text = me.address;
   }
 
@@ -46,12 +44,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final goods = lines.fold(0, (a, c) => a + s.product(c.productId)!.price * c.qty);
     final qty = lines.fold(0, (a, c) => a + c.qty);
     final kg = lines.fold(0.0, (a, c) => a + s.product(c.productId)!.weight * c.qty);
-    final canGate = !pk && sel.gate && city != sel.city;
-    final gt = canGate && gate;
-    final methods = s.payMethods(sel, city, pickup: pk, gate: gt);
+    final methods = s.payMethods(sel, city, pickup: pk);
     final m = methods.contains(method) ? method! : (methods.isEmpty ? null : methods.first);
-    final q = pk ? Quote.free0 : (m == null ? null : s.quote(sel, city, qty: qty, kg: kg, m: m, goods: goods, gate: gt));
-    final gap = pk || gt ? null : s.freeGap(sel, city, goods);
+    final q = pk ? Quote.free0 : (m == null ? null : s.quote(sel, city, qty: qty, kg: kg, m: m, goods: goods));
+    final gap = pk ? null : s.freeGap(sel, city, goods);
     final total = goods + (q?.total ?? 0);
     final cash = m == PayMethod.cod || m == PayMethod.shop;
     final acct = m == PayMethod.kpay ? sel.kpay : (m == PayMethod.wave ? sel.wave : null);
@@ -117,48 +113,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
           DropdownButtonFormField<String>(
             initialValue: city,
             decoration: InputDecoration(labelText: context.t('မြို့', 'City')),
-            items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
+            items: [for (final c in s.allCities) DropdownMenuItem(value: c, child: Text(context.city(c)))],
             onChanged: (v) => setState(() {
               city = v!;
               method = null;
             }),
           ),
           const SizedBox(height: 12),
-          if (canGate)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(value: false, icon: const Icon(Icons.home_outlined), label: Text(context.t('အိမ်အရောက်', 'To my door'))),
-                  ButtonSegment(value: true, icon: const Icon(Icons.directions_bus_outlined), label: Text(context.t('ကားဂိတ်မှ', 'Bus gate'))),
-                ],
-                selected: {gt},
-                onSelectionChanged: (v) => setState(() {
-                  gate = v.first;
-                  method = null;
-                }),
-              ),
-            ),
-          if (gt)
-            Banner2(
-              [
-                context.t('ပစ္စည်းကို ကားဖြင့် ပို့ပါမည်။ ကားခကို ဂိတ်တွင် ပေးပြီး ထုတ်ယူပါ။ COD မရပါ။',
-                    'The seller sends it by bus. Pay the bus fare and collect it at the gate. No COD.'),
-                if (sel.gateNote.isNotEmpty) sel.gateNote,
-              ].join('\n'),
-              title: context.t('ကားဂိတ်မှ ပို့ခြင်း', 'Bus gate delivery'),
-            ),
           if (gap != null)
             Banner2(context.t('နောက်ထပ် ${ks(context, gap)} ဝယ်လျှင် ပို့ခ အခမဲ့', 'Add ${ks(context, gap)} more for free delivery'), tone: Tone.ok),
           if (q != null && q.free) Banner2(context.t('ပို့ခ အခမဲ့ ရပါပြီ', 'You get free delivery'), tone: Tone.ok),
           if (q == null && m != null)
             Banner2(context.t('ဤရောင်းသူသည် ${context.city(city)} သို့ မပို့ပါ', 'This seller does not deliver to $city'), tone: Tone.danger),
-          Field(
-              gt
-                  ? context.t('ထုတ်ယူမည့် ကားဂိတ် နှင့် ဖုန်း', 'Bus gate to collect from, and your phone')
-                  : context.t('လိပ်စာ အပြည့်အစုံ', 'Full address'),
-              address,
-              maxLines: 2),
+          Field(context.t('လိပ်စာ အပြည့်အစုံ', 'Full address'), address, maxLines: 2),
         ],
 
         StepTitle(++step, context.t('ငွေပေးချေမည့်နည်း ရွေးပါ', 'Choose how to pay')),
@@ -227,7 +194,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     toast(context, context.t('သတိပေးချက်ကို အမှန်ခြစ်ပါ', 'Please tick the direct-payment notice'));
                     return;
                   }
-                  final (o, err) = s.placeOrder(s: sel, pickup: pk, city: city, address: address.text, method: m, proof: proof, txn: txn.text, gate: gt);
+                  final (o, err) = s.placeOrder(s: sel, pickup: pk, city: city, address: address.text, method: m, proof: proof, txn: txn.text);
                   if (!okOr(context, err)) return;
                   toast(context, cash
                       ? context.t('Order တင်ပြီး', 'Order placed')
