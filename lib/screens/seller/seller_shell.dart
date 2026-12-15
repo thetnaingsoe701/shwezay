@@ -208,7 +208,7 @@ class MyProducts extends StatelessWidget {
               subtitle: Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text(ks(context, p.price), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
+                  Text(p.priceVaries ? context.t('${ks(context, p.minPrice)} မှစ', 'from ${ks(context, p.minPrice)}') : ks(context, p.price), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
                   Tag('${context.t('လက်ကျန်', 'Stock')} ${p.stock}', colour: p.stock < 1 ? Brand.red : Brand.muted),
                   if (p.hiddenByAdmin) Tag(context.t('Admin ဖျောက်ထား', 'Hidden by admin'), colour: Brand.red) else if (p.hidden) Tag(context.t('ဖျောက်ထား', 'Hidden'), colour: Brand.muted),
                 ]),

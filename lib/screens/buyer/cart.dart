@@ -27,7 +27,7 @@ class CartPage extends StatelessWidget {
               for (final e in bySeller.entries)
                 Builder(builder: (context) {
                   final sel = s.seller(e.key)!;
-                  final sub = e.value.fold(0, (a, i) => a + s.product(s.cart[i].productId)!.price * s.cart[i].qty);
+                  final sub = e.value.fold(0, (a, i) => a + s.unitPrice(s.cart[i]) * s.cart[i].qty);
                   return Section(
                     title: sellerName(context, sel),
                     trailing: verifiedIcon,
@@ -45,7 +45,7 @@ class CartPage extends StatelessWidget {
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(productName(context, p), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                                   if (c.variant.isNotEmpty) Text(c.variant, style: const TextStyle(color: Brand.muted, fontSize: 13)),
-                                  Text(ks(context, p.price), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
+                                  Text(ks(context, s.unitPrice(c)), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
                                 ]),
                               ),
                               QtyStepper(qty: c.qty, onChanged: (v) => s.changeCartQty(c, v - c.qty)),

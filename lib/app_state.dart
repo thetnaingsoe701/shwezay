@@ -36,7 +36,7 @@ const demoCode = '123456';
 
 class AppState extends ChangeNotifier {
   static const _key = 'shwezay-state-v1';
-  static const version = 3;
+  static const version = 4;
 
   String lang = 'mm';
   bool langChosen = false;
@@ -341,8 +341,11 @@ class AppState extends ChangeNotifier {
 
   // ---------- cart and checkout ----------
   Msg? addToCart(Product p, int qty, String size, String colour) {
-    if (p.colours.isNotEmpty && colour.isEmpty) return const Msg('အရောင် ရွေးပါ', 'Please choose a colour');
-    if (p.sizes.isNotEmpty && size.isEmpty) return const Msg('အရွယ်အစား ရွေးပါ', 'Please choose a size');
+    final cat = categoryOf(p.category);
+    if (p.sizes.isNotEmpty && size.isEmpty) return Msg('${cat.opt1Mm} ရွေးပါ', 'Please choose ${cat.opt1En.toLowerCase()}');
+    if (p.colours.isNotEmpty && colour.isEmpty) {
+      return Msg('${cat.hasOpt2 ? cat.opt2Mm : 'အရောင်'} ရွေးပါ', 'Please choose ${(cat.hasOpt2 ? cat.opt2En : 'colour').toLowerCase()}');
+    }
     final c = cart.where((x) => x.productId == p.id && x.size == size && x.colour == colour).firstOrNull;
     if (c != null) {
       c.qty = min(p.stock, c.qty + qty);
@@ -363,6 +366,9 @@ class AppState extends ChangeNotifier {
     }
     changed();
   }
+
+  /// Price of one unit in a cart line (depends on the chosen option).
+  int unitPrice(CartLine c) => product(c.productId)!.priceFor(c.size);
 
   List<CartLine> cartFor(String sid) =>
       cart.where((c) => visible(product(c.productId)) && product(c.productId)!.sellerId == sid).toList();
@@ -452,7 +458,7 @@ class AppState extends ChangeNotifier {
     final items = lines.map((c) {
       final p = product(c.productId)!;
       p.stock -= c.qty;
-      return OrderItem(productId: p.id, nameMm: p.nameMm, nameEn: p.nameEn, qty: c.qty, price: p.price, size: c.size,
+      return OrderItem(productId: p.id, nameMm: p.nameMm, nameEn: p.nameEn, qty: c.qty, price: p.priceFor(c.size), size: c.size,
           colour: c.colour);
     }).toList();
     final goods = items.fold(0, (a, x) => a + x.amount);
@@ -731,6 +737,9 @@ class AppState extends ChangeNotifier {
         ..material = draft.material
         ..used = draft.used
         ..weight = draft.weight
+        ..specs = draft.specs
+        ..optionPrices = draft.optionPrices
+        ..readyDays = draft.readyDays
         ..details = draft.details
         ..photos = draft.photos
         ..hidden = draft.hidden || existing.hiddenByAdmin;

@@ -31,6 +31,17 @@ class _EditProductPageState extends State<EditProductPage> {
   bool hidden = false;
   List<String> photos = [];
   Product? existing;
+  final Map<String, TextEditingController> spec = {};
+  final Map<String, TextEditingController> optPrice = {};
+  bool perOptionPrice = false;
+  bool madeToOrder = false;
+  final ready = TextEditingController(text: '3');
+
+  TextEditingController specCtl(String key) => spec.putIfAbsent(
+      key, () => TextEditingController(text: key == 'material' ? (existing?.specs['material'] ?? existing?.material ?? '') : (existing?.specs[key] ?? '')));
+
+  TextEditingController priceCtl(String opt) => optPrice.putIfAbsent(
+      opt, () => TextEditingController(text: existing?.optionPrices[opt]?.toString() ?? ''));
 
   @override
   void initState() {
@@ -53,6 +64,9 @@ class _EditProductPageState extends State<EditProductPage> {
       used = p.used;
       hidden = p.hidden;
       photos = [...p.photos];
+      perOptionPrice = p.optionPrices.isNotEmpty;
+      madeToOrder = p.readyDays > 0;
+      if (p.readyDays > 0) ready.text = '${p.readyDays}';
     }
   }
 
@@ -65,6 +79,23 @@ class _EditProductPageState extends State<EditProductPage> {
     if (mm.text.trim().isEmpty && en.text.trim().isEmpty) return toast(context, context.t('အမည် ထည့်ပါ', 'Enter a name'));
     if (n <= 0) return toast(context, context.t('ဈေးနှုန်း ထည့်ပါ', 'Enter a price'));
     if (k == null || k < 0) return toast(context, context.t('လက်ကျန် ထည့်ပါ', 'Enter stock'));
+    final cat = categoryOf(category);
+    int? toInt(String v) => int.tryParse(asciiDigits(v).replaceAll(',', '').trim());
+    final opts = _split(sizes.text);
+    final prices = <String, int>{};
+    if (perOptionPrice) {
+      for (final o in opts) {
+        final v = toInt(priceCtl(o).text);
+        if (v != null && v > 0 && v != n) prices[o] = v;
+      }
+    }
+    final days = madeToOrder ? (toInt(ready.text) ?? 0) : 0;
+    if (madeToOrder && (days < 1 || days > 60)) return toast(context, context.t('ရက် 1 မှ 60 ထည့်ပါ', 'Enter 1 to 60 days'));
+    final specs = <String, String>{
+      for (final f in cat.specs)
+        if (f.key != 'material' && specCtl(f.key).text.trim().isNotEmpty) f.key: specCtl(f.key).text.trim(),
+    };
+    final hasMaterial = cat.specs.any((f) => f.key == 'material');
     final draft = Product(
       id: existing?.id ?? 'p${DateTime.now().microsecondsSinceEpoch}',
       sellerId: st.sellerId!,
@@ -75,10 +106,13 @@ class _EditProductPageState extends State<EditProductPage> {
       category: category,
       listed: existing?.listed ?? st.today,
       description: desc.text.trim(),
-      sizes: _split(sizes.text),
-      colours: _split(colours.text),
+      sizes: opts,
+      colours: cat.hasOpt2 ? _split(colours.text) : [],
       brand: brand.text.trim(),
-      material: material.text.trim(),
+      material: hasMaterial ? specCtl('material').text.trim() : (existing?.material ?? ''),
+      specs: specs,
+      optionPrices: prices,
+      readyDays: days,
       used: used,
       weight: double.tryParse(asciiDigits(weight.text).trim()) ?? 0.5,
       details: details.text.trim(),
@@ -141,8 +175,15 @@ class _EditProductPageState extends State<EditProductPage> {
         Field(context.t('အမည် (English)', 'Name (English)'), en),
         DropdownButtonFormField<String>(
           initialValue: category,
+          menuMaxHeight: 420,
           decoration: InputDecoration(labelText: context.t('အမျိုးအစား', 'Category')),
-          items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(context.mm ? c.mm : c.en))],
+          items: [
+            for (final c in categories)
+              DropdownMenuItem(
+                value: c.id,
+                child: Row(children: [Icon(c.icon, size: 20, color: c.colour), const SizedBox(width: 10), Text(context.mm ? c.mm : c.en)]),
+              ),
+          ],
           onChanged: (v) => setState(() => category = v!),
         ),
         const SizedBox(height: 12),
@@ -152,14 +193,58 @@ class _EditProductPageState extends State<EditProductPage> {
           Expanded(child: Field(context.t('လက်ကျန်', 'Stock'), stock, keyboard: TextInputType.number)),
         ]),
         Field(context.t('ဖော်ပြချက်', 'Description'), desc, maxLines: 3),
-        Field(context.t('အရွယ်အစားများ (ကော်မာခြား)', 'Sizes (comma separated)'), sizes, hint: 'S, M, L, XL'),
-        Field(context.t('အရောင်များ (ကော်မာခြား)', 'Colours (comma separated)'), colours, hint: 'Red, Black'),
-        Row(children: [
-          Expanded(child: Field(context.t('အမှတ်တံဆိပ်', 'Brand'), brand)),
-          const SizedBox(width: 10),
-          Expanded(child: Field(context.t('ပစ္စည်းသား', 'Material'), material)),
-        ]),
-        Field(context.t('အခြား အသေးစိတ်', 'Other details'), details, hint: context.t('ဥပမာ အလျား 2 ကိုက်', 'e.g. Length 2 yd · 250 g')),
+        Builder(builder: (context) {
+          final cat = categoryOf(category);
+          final o1 = context.mm ? cat.opt1Mm : cat.opt1En;
+          final o2 = context.mm ? cat.opt2Mm : cat.opt2En;
+          final opts = _split(sizes.text);
+          return Section(
+            title: context.t('ဝယ်သူ ရွေးရမည့်အရာများ', 'Choices for buyers'),
+            children: [
+              Text(context.t('မထည့်လည်းရ။ ကော်မာ (,) ခြား၍ ရေးပါ။', 'Optional. Separate with commas.'), style: const TextStyle(color: Brand.muted, fontSize: 13)),
+              const SizedBox(height: 10),
+              Field(o1, sizes, hint: cat.opt1Hint, onChanged: (_) => setState(() {})),
+              if (opts.length > 1) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: perOptionPrice,
+                  onChanged: (v) => setState(() => perOptionPrice = v),
+                  title: Text(context.t('$o1 အလိုက် ဈေးနှုန်း မတူ', 'Different price for each ${o1.toLowerCase()}')),
+                  subtitle: Text(context.t('ဗလာထားလျှင် အထက်ပါ ဈေးနှုန်း', 'Leave empty to use the main price')),
+                ),
+                if (perOptionPrice)
+                  for (final o in opts)
+                    Row(children: [
+                      SizedBox(width: 110, child: Text(o, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      Expanded(child: Field(context.t('ဈေးနှုန်း', 'Price'), priceCtl(o), keyboard: TextInputType.number, hint: price.text)),
+                    ]),
+              ],
+              if (cat.hasOpt2) Field(o2, colours, hint: cat.opt2Hint),
+            ],
+          );
+        }),
+        Builder(builder: (context) {
+          final cat = categoryOf(category);
+          return Section(
+            title: context.t('${context.mm ? cat.mm : cat.en} အသေးစိတ်', '${cat.en} details'),
+            children: [
+              Text(context.t('သိသလောက် ဖြည့်ပါ။ ဝယ်သူများ ပိုယုံကြည်ပါမည်။', 'Fill in what you know. Buyers trust detailed listings more.'),
+                  style: const TextStyle(color: Brand.muted, fontSize: 13)),
+              const SizedBox(height: 10),
+              Field(context.t('အမှတ်တံဆိပ်', 'Brand'), brand),
+              for (final f in cat.specs) Field(context.mm ? f.mm : f.en, specCtl(f.key), hint: f.hint.isEmpty ? null : f.hint),
+              Field(context.t('အခြား အသေးစိတ်', 'Other details'), details, maxLines: 2),
+            ],
+          );
+        }),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: madeToOrder,
+          onChanged: (v) => setState(() => madeToOrder = v),
+          title: Text(context.t('အော်ဒါရမှ ပြုလုပ်သည်', 'Made to order')),
+          subtitle: Text(context.t('ဥပမာ မုန့်၊ လက်မှုပစ္စည်း၊ ချုပ်ပေးသော အဝတ်', 'e.g. cakes, handmade items, tailoring')),
+        ),
+        if (madeToOrder) Field(context.t('အဆင်သင့်ဖြစ်ရန် ရက်', 'Ready in (days)'), ready, keyboard: TextInputType.number, hint: '3'),
         SegmentedButton<bool>(
           segments: [ButtonSegment(value: false, label: Text(context.t('အသစ်', 'New'))), ButtonSegment(value: true, label: Text(context.t('အဟောင်း', 'Used')))],
           selected: {used},

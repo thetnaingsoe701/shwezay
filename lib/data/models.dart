@@ -201,6 +201,9 @@ class Product {
   String material;
   bool used;
   double weight; // kg, for shops that charge by weight
+  Map<String, String> specs; // category detail fields (see catalog.dart)
+  Map<String, int> optionPrices; // price for some first-option values (e.g. 256GB); others use [price]
+  int readyDays; // made to order: ready in this many days; 0 = ready now
   String details;
   List<String> photos; // base64
   bool hidden;
@@ -222,18 +225,31 @@ class Product {
     this.material = '',
     this.used = false,
     this.weight = 0.5,
+    Map<String, String>? specs,
+    Map<String, int>? optionPrices,
+    this.readyDays = 0,
     this.details = '',
     List<String>? photos,
     this.hidden = false,
     this.hiddenByAdmin = false,
   })  : sizes = sizes ?? [],
         colours = colours ?? [],
+        specs = specs ?? {},
+        optionPrices = optionPrices ?? {},
         photos = photos ?? [];
+
+  /// Price for a chosen first option (e.g. storage size).
+  int priceFor(String opt1) => optionPrices[opt1] ?? price;
+
+  /// Lowest price, for "from ..." on cards.
+  int get minPrice => sizes.isEmpty ? price : sizes.map(priceFor).reduce((a, b) => a < b ? a : b);
+  bool get priceVaries => sizes.map(priceFor).toSet().length > 1;
 
   Map<String, dynamic> toJson() => {
         'id': id, 'sellerId': sellerId, 'nameMm': nameMm, 'nameEn': nameEn, 'price': price, 'stock': stock,
         'category': category, 'listed': listed, 'description': description, 'sizes': sizes, 'colours': colours,
-        'brand': brand, 'material': material, 'used': used, 'weight': weight, 'details': details, 'photos': photos,
+        'brand': brand, 'material': material, 'used': used, 'weight': weight, 'specs': specs,
+        'optionPrices': optionPrices, 'readyDays': readyDays, 'details': details, 'photos': photos,
         'hidden': hidden, 'hiddenByAdmin': hiddenByAdmin,
       };
 
@@ -241,7 +257,9 @@ class Product {
         id: j['id'], sellerId: j['sellerId'], nameMm: j['nameMm'], nameEn: j['nameEn'], price: j['price'],
         stock: j['stock'], category: j['category'], listed: j['listed'], description: j['description'] ?? '',
         sizes: List<String>.from(j['sizes'] ?? []), colours: List<String>.from(j['colours'] ?? []),
-        brand: j['brand'] ?? '', material: j['material'] ?? '', used: j['used'] ?? false, weight: (j['weight'] ?? 0.5).toDouble(), details: j['details'] ?? '',
+        brand: j['brand'] ?? '', material: j['material'] ?? '', used: j['used'] ?? false, weight: (j['weight'] ?? 0.5).toDouble(),
+        specs: Map<String, String>.from(j['specs'] ?? {}), optionPrices: Map<String, int>.from(j['optionPrices'] ?? {}),
+        readyDays: j['readyDays'] ?? 0, details: j['details'] ?? '',
         photos: List<String>.from(j['photos'] ?? []), hidden: j['hidden'] ?? false,
         hiddenByAdmin: j['hiddenByAdmin'] ?? false,
       );

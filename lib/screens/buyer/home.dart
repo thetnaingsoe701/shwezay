@@ -167,7 +167,7 @@ class ProductCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(productName(context, p), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.3)),
                 const Spacer(),
-                Text(ks(context, p.price), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w800, fontSize: 15)),
+                Text(p.priceVaries ? context.t('${ks(context, p.minPrice)} မှစ', 'from ${ks(context, p.minPrice)}') : ks(context, p.price), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w800, fontSize: 15)),
                 const SizedBox(height: 2),
                 Row(children: [
                   Flexible(child: Text(sellerName(context, sel), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Brand.muted, fontSize: 12))),

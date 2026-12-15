@@ -38,10 +38,12 @@ class _ProductPageState extends State<ProductPage> {
     final c = categoryOf(p.category);
     final rows = <(String, String)>[
       (context.t('အမှတ်တံဆိပ်', 'Brand'), p.brand),
-      (context.t('ပစ္စည်းသား', 'Material'), p.material),
+      if (!c.specs.any((f) => f.key == 'material')) (context.t('ပစ္စည်းသား', 'Material'), p.material),
+      for (final f in c.specs) (context.mm ? f.mm : f.en, f.key == 'material' ? (p.specs['material'] ?? p.material) : (p.specs[f.key] ?? '')),
+      if (p.readyDays > 0) (context.t('အော်ဒါဖြင့် ပြုလုပ်', 'Made to order'), context.t('${p.readyDays} ရက်အတွင်း အဆင်သင့်', 'Ready in ${p.readyDays} days')),
       (context.t('အခြေအနေ', 'Condition'), p.used ? context.t('အဟောင်း', 'Used') : context.t('အသစ်', 'New')),
-      (context.t('အရွယ်အစားများ', 'Sizes'), p.sizes.join(', ')),
-      (context.t('အရောင်များ', 'Colours'), p.colours.join(', ')),
+      (context.mm ? c.opt1Mm : c.opt1En, p.sizes.map((x) => p.priceVaries ? '$x ${ks(context, p.priceFor(x))}' : x).join(', ')),
+      (c.hasOpt2 ? (context.mm ? c.opt2Mm : c.opt2En) : context.t('အရောင်', 'Colour'), p.colours.join(', ')),
       (context.t('အသေးစိတ်', 'Details'), p.details),
       (context.t('အမျိုးအစား', 'Category'), context.mm ? c.mm : c.en),
       (context.t('ပို့ခ', 'Delivery'), deliveryLine(context, sel)),
@@ -80,22 +82,27 @@ class _ProductPageState extends State<ProductPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(productName(context, p), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.3)),
             const SizedBox(height: 6),
-            Text(ks(context, p.price), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Brand.green)),
+            Text(
+                size.isNotEmpty || !p.priceVaries
+                    ? ks(context, p.priceFor(size))
+                    : context.t('${ks(context, p.minPrice)} မှစ', 'From ${ks(context, p.minPrice)}'),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Brand.green)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 6, children: [
               Tag(p.stock > 0 ? context.t('လက်ကျန် ${p.stock} ခု', '${p.stock} in stock') : context.t('ကုန်သွားပြီ', 'Sold out'),
                   colour: p.stock > 0 ? Brand.green : Brand.red),
               if (p.used) Tag(context.t('အဟောင်း', 'Used'), colour: const Color(0xFF8A6100)),
+              if (p.readyDays > 0) Tag(context.t('အော်ဒါဖြင့် ပြုလုပ် · ${p.readyDays} ရက်', 'Made to order · ${p.readyDays} days'), colour: Brand.blue),
             ]),
             if (p.description.isNotEmpty) ...[const SizedBox(height: 12), Text(p.description, style: const TextStyle(height: 1.5))],
             if (p.colours.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('${context.t('အရောင်', 'Colour')}${colour.isEmpty ? '' : ': $colour'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text('${c.hasOpt2 ? (context.mm ? c.opt2Mm : c.opt2En) : context.t('အရောင်', 'Colour')}${colour.isEmpty ? '' : ': $colour'}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final x in p.colours)
                   ChoiceChip(
-                    avatar: CircleAvatar(backgroundColor: swatchOf(x), radius: 8),
+                    avatar: c.opt2En == 'Colour' ? CircleAvatar(backgroundColor: swatchOf(x), radius: 8) : null,
                     label: Text(x),
                     selected: colour == x,
                     showCheckmark: false,
@@ -105,11 +112,11 @@ class _ProductPageState extends State<ProductPage> {
             ],
             if (p.sizes.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text(context.t('အရွယ်အစား', 'Size'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(context.mm ? c.opt1Mm : c.opt1En, style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final x in p.sizes)
-                  ChoiceChip(label: Text(x), selected: size == x, showCheckmark: false, onSelected: (_) => setState(() => size = size == x ? '' : x)),
+                  ChoiceChip(label: Text(p.priceVaries ? '$x · ${ks(context, p.priceFor(x))}' : x), selected: size == x, showCheckmark: false, onSelected: (_) => setState(() => size = size == x ? '' : x)),
               ]),
             ],
             if (p.stock > 0) ...[

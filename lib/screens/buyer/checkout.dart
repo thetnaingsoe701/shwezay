@@ -41,7 +41,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       return Scaffold(appBar: pageBar(context, context.t('ငွေချေရန်', 'Checkout')), body: EmptyState(Icons.shopping_cart_outlined, context.t('ပစ္စည်းမရှိပါ', 'Nothing to pay for')));
     }
     final pk = sel.pickup && pickup;
-    final goods = lines.fold(0, (a, c) => a + s.product(c.productId)!.price * c.qty);
+    final goods = lines.fold(0, (a, c) => a + s.unitPrice(c) * c.qty);
     final qty = lines.fold(0, (a, c) => a + c.qty);
     final kg = lines.fold(0.0, (a, c) => a + s.product(c.productId)!.weight * c.qty);
     final methods = s.payMethods(sel, city, pickup: pk);
@@ -60,7 +60,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           for (final c in lines)
             Builder(builder: (context) {
               final p = s.product(c.productId)!;
-              return KV('${productName(context, p)}${c.variant.isEmpty ? '' : ' (${c.variant})'} × ${c.qty}', ks(context, p.price * c.qty));
+              return KV('${productName(context, p)}${c.variant.isEmpty ? '' : ' (${c.variant})'} × ${c.qty}', ks(context, s.unitPrice(c) * c.qty));
             }),
           const Divider(),
           if (q != null) ...[

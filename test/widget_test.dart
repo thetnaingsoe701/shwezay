@@ -41,6 +41,22 @@ void main() {
     expect(s.allCities, contains('Hmawbi'));
   });
 
+  test('price per option and category choices', () async {
+    final s = await fresh();
+    final redmi = s.product('p5')!;
+    expect(redmi.priceFor('128GB'), 460000);
+    expect(redmi.priceFor('256GB'), 520000);
+    expect(redmi.minPrice, 460000);
+    expect(s.addToCart(redmi, 1, '', 'Black')!.en, 'Please choose storage');
+    expect(s.logIn(asSeller: false, byPhone: true, id: '09450123456', code: '123456'), isNull);
+    s.cart.clear();
+    expect(s.addToCart(redmi, 1, '128GB', 'Black'), isNull);
+    final (o, err) = s.placeOrder(s: s.seller('s2')!, pickup: false, city: 'Mandalay', address: 'x', method: PayMethod.kpay, proof: 'sample', txn: '123456');
+    expect(err, isNull);
+    expect(o!.items.first.price, 460000);
+    expect(o.total, 460000 + 4000);
+  });
+
   test('buyer places a pickup order and seller hands over with the code', () async {
     final s = await fresh();
     expect(s.logIn(asSeller: false, byPhone: true, id: '၀၉ ၄၅၀ ၁၂၃ ၄၅၆', code: '123456'), isNull);
