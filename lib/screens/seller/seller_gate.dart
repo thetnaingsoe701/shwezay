@@ -180,8 +180,8 @@ class _Blocked extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('ShweZay'), actions: const [LangButton()]),
-      body: EmptyState(Icons.block_rounded, context.t('ဤရောင်းသူအကောင့်ကို ခေတ္တပိတ်ထားသည်။ ShweZay ကို ဆက်သွယ်ပါ။', 'This seller account is suspended. Please contact ShweZay.'),
+      appBar: AppBar(title: const Text('Zee'), actions: const [LangButton()]),
+      body: EmptyState(Icons.block_rounded, context.t('ဤရောင်းသူအကောင့်ကို ခေတ္တပိတ်ထားသည်။ Zee ကို ဆက်သွယ်ပါ။', 'This seller account is suspended. Please contact Zee.'),
           action: FilledButton(onPressed: st.logOut, child: Text(context.t('ထွက်မည်', 'Log out')))),
     );
   }

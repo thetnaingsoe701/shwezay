@@ -12,18 +12,18 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = await AppState.load();
-  runApp(ShweZayApp(state: state));
+  runApp(ZeeApp(state: state));
 }
 
-class ShweZayApp extends StatelessWidget {
+class ZeeApp extends StatelessWidget {
   final AppState state;
-  const ShweZayApp({super.key, required this.state});
+  const ZeeApp({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) => AppScope(
         state: state,
         child: MaterialApp(
-          title: 'ShweZay',
+          title: 'Zee',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           home: const Root(),

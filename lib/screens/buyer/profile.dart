@@ -106,7 +106,7 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(context.t('ShweZay တွင် ရောင်းချမည်', 'Sell on ShweZay'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(context.t('Zee တွင် ရောင်းချမည်', 'Sell on Zee'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(context.t('ရောင်းသူအကောင့်ကို သီးခြားဖွင့်ရပြီး မှတ်ပုံတင် + selfie စစ်ဆေးပါသည်။ ပစ္စည်းတစ်ခုတင်လျှင် 100 ကျပ် (လကုန် invoice၊ app အပြင်တွင်ပေး)။',
                   'Seller accounts are separate and need an NRC and selfie check. 100 MMK per product listed, billed monthly outside the app.')),

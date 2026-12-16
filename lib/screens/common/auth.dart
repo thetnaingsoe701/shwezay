@@ -162,7 +162,7 @@ class AdminLogin extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => s.chooseRole(null)),
-        title: const Text('ShweZay Admin'),
+        title: const Text('Zee Admin'),
         actions: const [LangButton()],
       ),
       body: ListView(padding: const EdgeInsets.all(20), children: [

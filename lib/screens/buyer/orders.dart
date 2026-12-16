@@ -449,7 +449,7 @@ class VoucherPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(context.t('ShweZay မှ ထုတ်ပေးသည်။ ငွေကို ရောင်းသူထံ တိုက်ရိုက် ပေးချေထားသည်။', 'Issued through ShweZay. Payment was made directly to the seller.'),
+                Text(context.t('Zee မှ ထုတ်ပေးသည်။ ငွေကို ရောင်းသူထံ တိုက်ရိုက် ပေးချေထားသည်။', 'Issued through Zee. Payment was made directly to the seller.'),
                     textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted, fontSize: 12)),
               ]),
             ),

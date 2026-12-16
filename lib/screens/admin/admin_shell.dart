@@ -232,8 +232,8 @@ class _Fees extends StatelessWidget {
         Expanded(child: _Box(ks(context, unpaid), context.t('မပေးရသေး', 'Unpaid invoices'), Brand.red)),
       ]),
       const SizedBox(height: 12),
-      Banner2(context.t('Fee ကို app အပြင်ဘက် (ShweZay KBZPay merchant) သို့ ပေးခိုင်းပါ။ App ထဲတွင် ငွေပေးခလုတ် သို့မဟုတ် link မထည့်ပါ (Google Play payments policy)။',
-          'Sellers pay outside the app, to the ShweZay KBZPay merchant account. No pay button or link inside the app (Google Play payments policy).'), tone: Tone.warn),
+      Banner2(context.t('Fee ကို app အပြင်ဘက် (Zee KBZPay merchant) သို့ ပေးခိုင်းပါ။ App ထဲတွင် ငွေပေးခလုတ် သို့မဟုတ် link မထည့်ပါ (Google Play payments policy)။',
+          'Sellers pay outside the app, to the Zee KBZPay merchant account. No pay button or link inside the app (Google Play payments policy).'), tone: Tone.warn),
       if (!closed)
         Section(title: '${monthName(st.month, context.mm)} · ${context.t('ရေတွက်ဆဲ', 'running')}', children: [
           for (final s in active) KV(s.name, '${st.listedIn(s.id, st.month)} × 100 = ${ks(context, st.listedIn(s.id, st.month) * 100)}'),
@@ -252,8 +252,8 @@ class _Fees extends StatelessWidget {
       for (final i in st.invoices.reversed)
         Builder(builder: (context) {
           final s = st.seller(i.sellerId)!;
-          final text = 'ShweZay invoice – ${s.name}\n${monthName(i.month, false)}: ${i.count} listings × 100 = ${digits(i.amount)} MMK\n'
-              'Please pay to ShweZay KBZPay merchant (number on our Viber) and send the screenshot. Thank you.';
+          final text = 'Zee invoice – ${s.name}\n${monthName(i.month, false)}: ${i.count} listings × 100 = ${digits(i.amount)} MMK\n'
+              'Please pay to Zee KBZPay merchant (number on our Viber) and send the screenshot. Thank you.';
           return Section(children: [
             Row(children: [
               Expanded(child: Text('${s.name} · ${monthName(i.month, context.mm)}', style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -308,7 +308,7 @@ class _Rules extends StatelessWidget {
         ];
     return ListView(padding: const EdgeInsets.all(16), children: [
       Section(title: context.t('ငွေကြေး စည်းမျဉ်း', 'Money rules'), children: bullets([
-        context.t('ဝယ်သူ → ရောင်းသူ wallet တိုက်ရိုက်။ ShweZay က ငွေမကိုင်။', 'Buyer pays seller\'s wallet directly. ShweZay holds no money.'),
+        context.t('ဝယ်သူ → ရောင်းသူ wallet တိုက်ရိုက်။ Zee က ငွေမကိုင်။', 'Buyer pays seller\'s wallet directly. Zee holds no money.'),
         context.t('Listing fee: ပစ္စည်းတစ်ခုတင်တိုင်း 100 ကျပ်၊ လစဉ် invoice။', 'Listing fee: 100 MMK per product listed, monthly invoice.'),
         context.t('ပစ္စည်းဖျက်လည်း ထိုလ fee မလျော့ (sample rule)။', 'Deleting a product does not refund that month\'s fee (sample rule).'),
         context.t('Invoice ၇ ရက်ကျော် မပေး → ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ် (sample rule)။', 'Invoice unpaid after 7 days → new listings paused (sample rule).'),
@@ -327,8 +327,8 @@ class _Rules extends StatelessWidget {
         context.t('Personal account: tester ၁၂ ယောက် × ၁၄ ရက်', 'Personal account: 12 testers × 14 days closed test'),
       ])),
       Section(title: context.t('Order အကျဉ်း', 'Orders overview'), children: [
-        Text(context.t('Order စုစုပေါင်း ${st.orders.length} ခု။ ShweZay က ငွေမကိုင်သဖြင့် ငြင်းခုံမှုတွင် screenshot နှင့် မှတ်တမ်းကိုသာ ကြည့်သည်။',
-            '${st.orders.length} orders in total. ShweZay holds no money, so disputes are judged from screenshots and order logs only.')),
+        Text(context.t('Order စုစုပေါင်း ${st.orders.length} ခု။ Zee က ငွေမကိုင်သဖြင့် ငြင်းခုံမှုတွင် screenshot နှင့် မှတ်တမ်းကိုသာ ကြည့်သည်။',
+            '${st.orders.length} orders in total. Zee holds no money, so disputes are judged from screenshots and order logs only.')),
       ]),
       OutlinedButton.icon(onPressed: () => showGuide(context, Role.admin), icon: const Icon(Icons.menu_book_outlined), label: Text(context.t('အသုံးပြုနည်း', 'How to use'))),
     ]);

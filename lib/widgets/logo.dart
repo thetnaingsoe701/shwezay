@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// ShweZay mark: a gold tile with a shop awning.
+/// Zee mark: a gold tile with a shop awning.
 class Logo extends StatelessWidget {
   final double size;
   const Logo({super.key, this.size = 44});

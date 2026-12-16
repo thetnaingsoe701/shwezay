@@ -249,7 +249,7 @@ class _FeesTab extends StatelessWidget {
           ]),
         );
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Banner2(context.t('Fee ကို app ထဲတွင် မပေးရပါ။ လကုန်တွင် ShweZay က Viber/SMS ဖြင့် invoice ပို့ပါမည်။', 'Fees are never paid in the app. At month end ShweZay sends your invoice by Viber or SMS.')),
+      Banner2(context.t('Fee ကို app ထဲတွင် မပေးရပါ။ လကုန်တွင် Zee က Viber/SMS ဖြင့် invoice ပို့ပါမည်။', 'Fees are never paid in the app. At month end Zee sends your invoice by Viber or SMS.')),
       Section(title: context.t('Listing fee စာရင်း', 'Listing fee statement'), children: [
         if (!st.closedMonths.contains(st.month)) row(st.month, n, Tag(context.t('ရေတွက်ဆဲ', 'Running'), colour: Brand.blue)),
         for (final i in inv) row(i.month, i.count, Tag(i.paid ? context.t('ပေးပြီး', 'Paid') : context.t('မပေးရသေး', 'Unpaid'), colour: i.paid ? Brand.green : Brand.red)),
