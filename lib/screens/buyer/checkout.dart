@@ -179,8 +179,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         if (cash) StepTitle(++step, context.t('အတည်ပြုပါ', 'Confirm')),
         const SizedBox(height: 8),
         Banner2(
-          context.t('ဤငွေကို ရောင်းသူထံ တိုက်ရိုက်ပေးခြင်းဖြစ်သည်။ Zee သည် ငွေကို မကိုင်၊ မထိန်းထား၊ ပြန်မအမ်းပေးနိုင်ပါ။ ပြဿနာရှိပါက ရောင်းသူကို ဆက်သွယ်ပြီး app တွင် တိုင်ကြားပါ။',
-              'This money goes straight to the seller. Zee does not hold it and cannot refund it. If something goes wrong, contact the seller and report it in the app.'),
+          context.t('ဤငွေကို ရောင်းသူထံ တိုက်ရိုက်ပေးခြင်းဖြစ်သည်။ Zaeelink သည် ငွေကို မကိုင်၊ မထိန်းထား၊ ပြန်မအမ်းပေးနိုင်ပါ။ ပြဿနာရှိပါက ရောင်းသူကို ဆက်သွယ်ပြီး app တွင် တိုင်ကြားပါ။',
+              'This money goes straight to the seller. Zaeelink does not hold it and cannot refund it. If something goes wrong, contact the seller and report it in the app.'),
           tone: Tone.danger,
           title: context.t('သတိပြုရန်', 'Please note'),
         ),

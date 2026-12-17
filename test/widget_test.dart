@@ -90,12 +90,12 @@ void main() {
 
   testWidgets('app opens on the language picker, then the welcome screen', (tester) async {
     final s = await fresh();
-    await tester.pumpWidget(ZeeApp(state: s));
+    await tester.pumpWidget(ZaeelinkApp(state: s));
     expect(find.text('English'), findsOneWidget);
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(find.text('Shop'), findsOneWidget);
-    expect(find.text('Sell on Zee'), findsOneWidget);
+    expect(find.text('Sell on Zaeelink'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1)); // let the save timer finish
   });
 }

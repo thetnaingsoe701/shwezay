@@ -43,7 +43,7 @@ class _BuyerHomeState extends State<BuyerHome> {
             const Logo(size: 34),
             const SizedBox(width: 10),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Zee', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
+              const Text('Zaeelink', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
               Text(context.t('ယုံကြည်ရသော အွန်လိုင်းဈေး', 'Trusted online market'), style: const TextStyle(color: Brand.gold, fontSize: 12)),
             ]),
           ]),
@@ -74,7 +74,7 @@ class _BuyerHomeState extends State<BuyerHome> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: Banner2(context.t('ငွေကို ရောင်းသူထံ တိုက်ရိုက် ပေးချေပါသည်။ Zee က ငွေမကိုင်ပါ။', 'You pay the seller directly. Zee never holds your money.'),
+            child: Banner2(context.t('ငွေကို ရောင်းသူထံ တိုက်ရိုက် ပေးချေပါသည်။ Zaeelink က ငွေမကိုင်ပါ။', 'You pay the seller directly. Zaeelink never holds your money.'),
                 tone: Tone.ok, icon: Icons.shield_outlined),
           ),
         ),

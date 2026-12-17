@@ -1,4 +1,4 @@
-// Data models for Zee. All money is in MMK (whole kyat).
+// Data models for Zaeelink. All money is in MMK (whole kyat).
 
 class Wallet {
   String name;

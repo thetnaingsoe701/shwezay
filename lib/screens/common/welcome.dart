@@ -20,7 +20,7 @@ class LanguagePicker extends StatelessWidget {
             const Spacer(),
             const Center(child: Logo(size: 84)),
             const SizedBox(height: 16),
-            const Text('Zee', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
+            const Text('Zaeelink', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
             const Text('ယုံကြည်ရသော အွန်လိုင်းဈေး · Trusted online market', textAlign: TextAlign.center, style: TextStyle(color: Brand.gold, fontSize: 20)),
             const Spacer(),
             const Text('ဘာသာစကား ရွေးပါ · Choose language', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
@@ -76,7 +76,7 @@ class Welcome extends StatelessWidget {
           Row(children: [
             const Logo(size: 48),
             const SizedBox(width: 12),
-            const Expanded(child: Text('Zee', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Brand.green))),
+            const Expanded(child: Text('Zaeelink', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Brand.green))),
             const LangButton(),
           ]),
           const SizedBox(height: 24),
@@ -89,10 +89,10 @@ class Welcome extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           choice(Icons.shopping_bag_outlined, context.t('ဈေးဝယ်မည်', 'Shop'), context.t('ပစ္စည်းရှာ၊ ဝယ်၊ order စောင့်ကြည့်', 'Browse, buy and track orders'), Role.buyer, Brand.green),
-          choice(Icons.storefront_outlined, context.t('Zee တွင် ရောင်းမည်', 'Sell on Zee'),
+          choice(Icons.storefront_outlined, context.t('Zaeelink တွင် ရောင်းမည်', 'Sell on Zaeelink'),
               context.t('ဆိုင်ဖွင့်၊ ပစ္စည်းတင်၊ ငွေကို ကိုယ့် wallet ထဲ တိုက်ရိုက်ရ', 'Open a shop, list products, get paid into your own wallet'), Role.seller, const Color(0xFFB07A00)),
           const SizedBox(height: 8),
-          Banner2(context.t('Zee သည် ငွေကို မကိုင်ပါ။ ဝယ်သူက ရောင်းသူထံ တိုက်ရိုက် ပေးချေပါသည်။', 'Zee never holds your money. Buyers pay sellers directly.'), tone: Tone.ok),
+          Banner2(context.t('Zaeelink သည် ငွေကို မကိုင်ပါ။ ဝယ်သူက ရောင်းသူထံ တိုက်ရိုက် ပေးချေပါသည်။', 'Zaeelink never holds your money. Buyers pay sellers directly.'), tone: Tone.ok),
           const SizedBox(height: 16),
           Center(
             child: TextButton.icon(

@@ -43,7 +43,7 @@ class PrivacyPage extends StatelessWidget {
           context.t('ရောင်းသူ စစ်ဆေးရန် နှင့် လိမ်လည်မှု ကာကွယ်ရန်', 'To verify sellers and prevent fraud'),
         ]),
         (context.t('ငွေကြေး', 'Money'), [
-          context.t('Zee သည် ကတ်နံပါတ် သို့မဟုတ် wallet PIN ကို မတောင်းပါ။ ငွေကို မကိုင်ပါ။', 'Zee never asks for card numbers or wallet PINs, and never holds money.'),
+          context.t('Zaeelink သည် ကတ်နံပါတ် သို့မဟုတ် wallet PIN ကို မတောင်းပါ။ ငွေကို မကိုင်ပါ။', 'Zaeelink never asks for card numbers or wallet PINs, and never holds money.'),
         ]),
         (context.t('ဖျက်ခြင်း', 'Deleting your data'), [
           context.t('Me > အကောင့်ဖျက်မည် ဖြင့် အချိန်မရွေး ဖျက်နိုင်သည်။ ပြီးဆုံးသော order မှတ်တမ်းကို ငြင်းခုံမှုအတွက် ၁ နှစ် သိမ်းထားပါမည် (sample rule)။',
@@ -57,11 +57,11 @@ class TermsPage extends StatelessWidget {
   const TermsPage({super.key});
   @override
   Widget build(BuildContext context) => _Doc(context.t('စည်းကမ်းချက်များ', 'Terms of use'), [
-        (context.t('Zee ဆိုသည်မှာ', 'What Zee is'), [
-          context.t('Zee သည် ရောင်းသူနှင့် ဝယ်သူကို ချိတ်ဆက်ပေးသော platform သာဖြစ်သည်။ ပစ္စည်းကို ရောင်းသူက ပိုင်ဆိုင်ပြီး ပို့ဆောင်သည်။', 'Zee is a marketplace that connects sellers and buyers. Sellers own and deliver their goods.'),
+        (context.t('Zaeelink ဆိုသည်မှာ', 'What Zaeelink is'), [
+          context.t('Zaeelink သည် ရောင်းသူနှင့် ဝယ်သူကို ချိတ်ဆက်ပေးသော platform သာဖြစ်သည်။ ပစ္စည်းကို ရောင်းသူက ပိုင်ဆိုင်ပြီး ပို့ဆောင်သည်။', 'Zaeelink is a marketplace that connects sellers and buyers. Sellers own and deliver their goods.'),
         ]),
         (context.t('ငွေပေးချေခြင်း', 'Payments'), [
-          context.t('ဝယ်သူသည် ရောင်းသူ၏ wallet သို့ တိုက်ရိုက်ပေးချေသည်။ Zee သည် ငွေမကိုင်၊ ပြန်မအမ်းပေးပါ။ ငွေပြန်အမ်းခြင်းကို ရောင်းသူက ဆောင်ရွက်သည်။', 'Buyers pay the seller\'s wallet directly. Zee holds no money and gives no refunds; refunds are between buyer and seller.'),
+          context.t('ဝယ်သူသည် ရောင်းသူ၏ wallet သို့ တိုက်ရိုက်ပေးချေသည်။ Zaeelink သည် ငွေမကိုင်၊ ပြန်မအမ်းပေးပါ။ ငွေပြန်အမ်းခြင်းကို ရောင်းသူက ဆောင်ရွက်သည်။', 'Buyers pay the seller\'s wallet directly. Zaeelink holds no money and gives no refunds; refunds are between buyer and seller.'),
         ]),
         (context.t('ရောင်းသူ fee', 'Seller fees'), [
           context.t('ပစ္စည်းတစ်ခုတင်တိုင်း 100 ကျပ်၊ လကုန် invoice ဖြင့် app အပြင်ဘက်တွင် ပေးချေသည်။ ၇ ရက်အတွင်း မပေးပါက ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်မည် (sample rule)။',
@@ -84,9 +84,9 @@ class HelpPage extends StatelessWidget {
             Text(context.t('၁) Order ထဲမှ ရောင်းသူဖုန်းကို ဆက်ပါ။ ၂) Order ထဲရှိ "ပြဿနာ တိုင်ကြားရန်" နှိပ်ပါ။ ၃) Admin က ၂၄ နာရီအတွင်း စစ်ပြီး လိုအပ်ပါက ရောင်းသူကို ပိတ်ပါမည်။',
                 '1) Call the seller from the order. 2) Tap "Report a problem" in the order. 3) Admin checks within 24 hours and suspends the seller if needed.')),
           ]),
-          Section(title: context.t('Zee ကို ဆက်သွယ်ရန်', 'Contact Zee'), children: [Text('Viber / ${context.t('ဖုန်း', 'Phone')}: 09 000 000 000 (sample)')]),
-          Section(title: context.t('Zee က ဘယ်တော့မှ မတောင်းသည်များ', 'Zee will never ask for'), children: [
-            Text(context.t('Wallet PIN၊ OTP ကုဒ်၊ Zee အမည်ဖြင့် ငွေလွှဲခိုင်းခြင်း။', 'Your wallet PIN, OTP codes, or money sent to "Zee" for an order.')),
+          Section(title: context.t('Zaeelink ကို ဆက်သွယ်ရန်', 'Contact Zaeelink'), children: [Text('Viber / ${context.t('ဖုန်း', 'Phone')}: 09 000 000 000 (sample)')]),
+          Section(title: context.t('Zaeelink က ဘယ်တော့မှ မတောင်းသည်များ', 'Zaeelink will never ask for'), children: [
+            Text(context.t('Wallet PIN၊ OTP ကုဒ်၊ Zaeelink အမည်ဖြင့် ငွေလွှဲခိုင်းခြင်း။', 'Your wallet PIN, OTP codes, or money sent to "Zaeelink" for an order.')),
           ]),
         ]),
       );
@@ -121,7 +121,7 @@ Future<void> showGuide(BuildContext context, Role role) {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(context.t('အသုံးပြုနည်း', 'How to use Zee'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(context.t('အသုံးပြုနည်း', 'How to use Zaeelink'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           for (final (i, (icon, h, b)) in steps.indexed)
             Padding(
