@@ -9,7 +9,7 @@ class Brand {
   static const redLight = Color(0xFFFDECEA);
   static const blue = Color(0xFF2F5FD0);
   static const ink = Color(0xFF14201A);
-  static const muted = Color(0xFF5E6B64);
+  static const muted = Color(0xFF4E5A54);
   static const line = Color(0xFFE3E8E5);
   static const bg = Color(0xFFF6F7F5);
 }
@@ -22,7 +22,7 @@ ThemeData buildTheme() {
     error: Brand.red,
     surface: Colors.white,
   );
-  const fonts = ['Padauk'];
+  const fonts = ['NotoSansMyanmar'];
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'Inter', fontFamilyFallback: fonts);
   final r12 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   return base.copyWith(

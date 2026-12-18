@@ -28,8 +28,10 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
-    - family: Padauk
+    - family: NotoSansMyanmar
       fonts:
-        - asset: assets/fonts/Padauk-Regular.ttf
-        - asset: assets/fonts/Padauk-Bold.ttf
+        - asset: assets/fonts/NotoSansMyanmar-400.ttf
+        - asset: assets/fonts/NotoSansMyanmar-500.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansMyanmar-700.ttf
           weight: 700

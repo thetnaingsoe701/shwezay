@@ -26,6 +26,12 @@ class ZaeelinkApp extends StatelessWidget {
           title: 'Zaeelink',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
+          // Myanmar script needs a little more size than Latin to read clearly.
+          builder: (context, child) {
+            if (AppScope.of(context).lang != 'mm') return child!;
+            final mq = MediaQuery.of(context);
+            return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1) * 1.06)), child: child!);
+          },
           home: const Root(),
         ),
       );
