@@ -347,6 +347,22 @@ class Tag extends StatelessWidget {
 }
 
 /// Language switch shown in every app bar.
+/// Log out, after a confirm. Used on the buyer Home and seller Dashboard.
+class LogoutButton extends StatelessWidget {
+  final Color? color;
+  const LogoutButton({super.key, this.color});
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: context.t('ထွက်မည်', 'Log out'),
+        icon: Icon(Icons.logout_rounded, color: color),
+        onPressed: () async {
+          if (await confirm(context, title: context.t('ထွက်မည်လား', 'Log out?'), ok: context.t('ထွက်မည်', 'Log out'))) {
+            if (context.mounted) AppScope.read(context).logOut();
+          }
+        },
+      );
+}
+
 class LangButton extends StatelessWidget {
   const LangButton({super.key});
   @override

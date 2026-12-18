@@ -82,6 +82,64 @@ class _Stat extends StatelessWidget {
       );
 }
 
+/// Current sales: today and this month, paid orders only (goods amount).
+class _SalesCard extends StatelessWidget {
+  final Seller shop;
+  const _SalesCard({required this.shop});
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final mine = st.shopOrders(shop.id);
+    (int, int, int) sum(String prefix) {
+      final list = mine.where((o) => o.paid && o.created.startsWith(prefix));
+      return (list.fold(0, (a, o) => a + o.goods), list.length, list.fold(0, (a, o) => a + o.delivery + o.codFee));
+    }
+
+    final (dayAmt, dayN, _) = sum(st.today);
+    final (monAmt, monN, monShip) = sum(st.month);
+    final pending = mine.where((o) => o.status != OrderStatus.cancelled && !o.paid);
+    final pendAmt = pending.fold(0, (a, o) => a + o.goods);
+    const white70 = TextStyle(color: Colors.white70, fontSize: 13);
+    Widget col(String label, int amt, int n) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: white70),
+            const SizedBox(height: 2),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                child: Text(ks(context, amt), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
+            Text(context.t('Order $n ခု', '$n order${n == 1 ? '' : 's'}'), style: const TextStyle(color: Brand.gold, fontSize: 13, fontWeight: FontWeight.w600)),
+          ]),
+        );
+    return Material(
+      color: Brand.green,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalesReportPage())),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.trending_up_rounded, color: Brand.gold),
+              const SizedBox(width: 8),
+              Expanded(child: Text(context.t('လက်ရှိ ရောင်းရငွေ', 'Current sales'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
+              Text(context.t('အသေးစိတ်', 'Details'), style: white70),
+              const Icon(Icons.chevron_right, color: Colors.white70),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [col(context.t('ယနေ့', 'Today'), dayAmt, dayN), col(context.t('ဒီလ', 'This month'), monAmt, monN)]),
+            const Divider(color: Colors.white24, height: 22),
+            Text(context.t('ပစ္စည်းတန်ဖိုးသာ (ငွေရပြီး order)။ ဒီလ ပို့ခ/COD ${ks(context, monShip)} သီးသန့်။',
+                'Goods only, paid orders. Delivery/COD fees this month: ${ks(context, monShip)} extra.'), style: white70),
+            if (pending.isNotEmpty)
+              Text(context.t('ငွေမရသေး: ${pending.length} ခု · ${ks(context, pendAmt)}', 'Not paid yet: ${pending.length} · ${ks(context, pendAmt)}'),
+                  style: const TextStyle(color: Brand.gold, fontSize: 13)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class Dashboard extends StatelessWidget {
   final VoidCallback openOrders;
   const Dashboard({super.key, required this.openOrders});
@@ -92,7 +150,6 @@ class Dashboard extends StatelessWidget {
     final mine = st.shopOrders(s.id);
     final check = mine.where((o) => o.status == OrderStatus.checking).length;
     final ship = mine.where((o) => o.status == OrderStatus.confirmed).length;
-    final sales = mine.where((o) => o.paid && o.created.startsWith(st.month)).fold(0, (a, o) => a + o.total);
     final listed = st.listedIn(s.id, st.month);
     final products = st.products.where((p) => p.sellerId == s.id).toList();
     final soldOut = products.where((p) => p.stock < 1).toList();
@@ -123,9 +180,11 @@ class Dashboard extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [Flexible(child: Text(sellerName(context, s))), const SizedBox(width: 6), verifiedIcon]),
-        actions: const [LangButton()],
+        actions: const [LangButton(), LogoutButton()],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        _SalesCard(shop: s),
+        const SizedBox(height: 12),
         if (s.listingsPaused)
           Banner2(context.t('Invoice မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်။ ပေးပြီးပါက admin ထံ screenshot ပို့ပါ။',
               'New listings are paused because an invoice is unpaid. Send your payment screenshot to admin to restore.'), tone: Tone.danger),
@@ -139,7 +198,7 @@ class Dashboard extends StatelessWidget {
           children: [
             _Stat('$check', context.t('ငွေစစ်ရန် order', 'Payments to check'), Icons.fact_check_outlined, highlight: true),
             _Stat('$ship', context.t('ပို့ရန် order', 'To ship'), Icons.local_shipping_outlined),
-            _Stat(ks(context, sales), context.t('ဒီလ ရောင်းရငွေ', 'Sales this month'), Icons.trending_up_rounded),
+            _Stat('${products.where((p) => !p.hidden && !p.hiddenByAdmin && p.stock > 0).length}', context.t('ရောင်းနေသော ပစ္စည်း', 'Products on sale'), Icons.inventory_2_outlined),
             _Stat(ks(context, listed * 100), context.t('ဒီလ fee · ပစ္စည်း $listed ခု', 'Fee this month · $listed listed'), Icons.receipt_outlined),
           ],
         ),

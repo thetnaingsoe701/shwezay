@@ -53,6 +53,7 @@ class _BuyerHomeState extends State<BuyerHome> {
               icon: Badge(isLabelVisible: cartN > 0, label: Text('$cartN'), child: const Icon(Icons.shopping_cart_outlined, color: Colors.white)),
             ),
             Theme(data: Theme.of(context).copyWith(textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Colors.white))), child: const LangButton()),
+            const LogoutButton(color: Colors.white),
           ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(64),
