@@ -84,7 +84,7 @@ class _InfoTabState extends State<_InfoTab> {
           link(Icons.menu_book_outlined, context.t('အသုံးပြုနည်း', 'How to use'), () => showGuide(context, Role.seller)),
           link(Icons.help_outline_rounded, context.t('အကူအညီ', 'Help'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpPage()))),
           link(Icons.privacy_tip_outlined, context.t('ကိုယ်ရေးအချက်အလက် မူဝါဒ', 'Privacy policy'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPage()))),
-          link(Icons.gavel_outlined, context.t('စည်းကမ်းချက်များ', 'Terms of use'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPage()))),
+          link(Icons.gavel_outlined, context.t('စည်းကမ်းချက်များ', 'Terms and conditions'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPage()))),
           link(Icons.swap_horiz_rounded, context.t('ဝယ်သူ/ရောင်းသူ ပြောင်းရန်', 'Switch buyer / seller'), () => st.chooseRole(null)),
           link(Icons.logout_rounded, context.t('ထွက်မည်', 'Log out'), st.logOut),
           link(Icons.delete_forever_outlined, context.t('ရောင်းသူအကောင့် ဖျက်မည်', 'Delete seller account'), () async {

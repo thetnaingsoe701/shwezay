@@ -120,11 +120,11 @@ class _AuthScreenState extends State<AuthScreen> {
                 Field('${byPhone ? context.t('SMS ကုဒ်', 'SMS code') : context.t('Email အတည်ပြုကုဒ်', 'Email code')} (demo: 123456)', code,
                     keyboard: TextInputType.number, maxLength: 6),
               if (signUp)
-                Tick(agreed, (v) => setState(() => agreed = v), context.t('စည်းကမ်းချက်များ နှင့် ကိုယ်ရေးအချက်အလက် မူဝါဒကို သဘောတူပါသည်။', 'I agree to the Terms and the Privacy policy.')),
+                Tick(agreed, (v) => setState(() => agreed = v), context.t('စည်းကမ်းချက်များ နှင့် ကိုယ်ရေးအချက်အလက် မူဝါဒကို သဘောတူပါသည်။', 'I agree to the Terms and conditions and the Privacy policy.')),
               if (signUp)
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPage())), child: Text(context.t('စည်းကမ်းချက်များ ဖတ်ရန်', 'Read the terms'))),
+                  child: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TermsPage(tab: widget.asSeller ? 2 : 1))), child: Text(context.t('စည်းကမ်းချက်များ ဖတ်ရန်', 'Read the terms'))),
                 ),
               const SizedBox(height: 8),
               if (needCode && !codeSent)

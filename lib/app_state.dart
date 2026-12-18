@@ -45,6 +45,12 @@ class AppState extends ChangeNotifier {
   String? sellerId;
   bool adminIn = false;
   final Set<String> guideSeen = {};
+  /// Terms version each account accepted, keyed `buyer:id` / `seller:id`.
+  final Map<String, int> termsOk = {};
+
+  /// Bump when the terms change: everyone is asked to accept again.
+  static const termsVersion = 1;
+  static const termsUpdated = '2026-12-18';
 
   List<Buyer> buyers = [];
   List<Seller> sellers = [];
@@ -144,7 +150,7 @@ class AppState extends ChangeNotifier {
 
   Map<String, dynamic> _toJson() => {
         'v': version, 'lang': lang, 'langChosen': langChosen, 'role': role?.name, 'buyerId': buyerId,
-        'sellerId': sellerId, 'adminIn': adminIn, 'guideSeen': guideSeen.toList(),
+        'sellerId': sellerId, 'adminIn': adminIn, 'guideSeen': guideSeen.toList(), 'termsOk': termsOk,
         'buyers': buyers.map((e) => e.toJson()).toList(), 'sellers': sellers.map((e) => e.toJson()).toList(),
         'products': products.map((e) => e.toJson()).toList(), 'orders': orders.map((e) => e.toJson()).toList(),
         'cart': cart.map((e) => e.toJson()).toList(), 'reports': reports.map((e) => e.toJson()).toList(),
@@ -163,6 +169,7 @@ class AppState extends ChangeNotifier {
     sellerId = j['sellerId'];
     adminIn = j['adminIn'] ?? false;
     guideSeen.addAll(List<String>.from(j['guideSeen'] ?? []));
+    termsOk.addAll(Map<String, int>.from(j['termsOk'] ?? {}));
     buyers = list('buyers', Buyer.fromJson);
     sellers = list('sellers', Seller.fromJson);
     products = list('products', Product.fromJson);
@@ -198,6 +205,25 @@ class AppState extends ChangeNotifier {
 
   void chooseRole(Role? r) {
     role = r;
+    changed();
+  }
+
+  String? get _termsKey => switch (role) {
+        Role.buyer when buyerId != null => 'buyer:$buyerId',
+        Role.seller when sellerId != null => 'seller:$sellerId',
+        _ => null,
+      };
+
+  /// True when the signed-in buyer/seller has not accepted the current terms.
+  bool get needsTerms {
+    final k = _termsKey;
+    return k != null && (termsOk[k] ?? 0) < termsVersion;
+  }
+
+  void acceptTerms() {
+    final k = _termsKey;
+    if (k == null) return;
+    termsOk[k] = termsVersion;
     changed();
   }
 
@@ -251,12 +277,14 @@ class AppState extends ChangeNotifier {
           phone: phone, email: email, password: password, joined: month, applied: today, colour: 0xFF0E7A43);
       sellers.add(s);
       sellerId = s.id;
+      termsOk['seller:${s.id}'] = termsVersion;
     } else {
       if (buyers.any((x) => _matches(x.phone, x.email, byPhone: byPhone, value: id))) return dup;
       final b = Buyer(id: 'b${DateTime.now().microsecondsSinceEpoch}', name: name.trim(), phone: phone, email: email,
           password: password);
       buyers.add(b);
       buyerId = b.id;
+      termsOk['buyer:${b.id}'] = termsVersion;
     }
     changed();
     return null;
@@ -580,7 +608,7 @@ class AppState extends ChangeNotifier {
     if (kpay.isEmpty && wave.isEmpty && !cod) {
       return const Msg('ငွေလက်ခံမည့်နည်း တစ်ခု အနည်းဆုံး ထည့်ပါ', 'Add at least one way to get paid');
     }
-    if (!agreed) return const Msg('Fee စည်းကမ်းကို သဘောတူပါ', 'Please agree to the fee terms');
+    if (!agreed) return const Msg('ရောင်းသူ စည်းကမ်းချက်များကို သဘောတူပါ', 'Please agree to the Seller terms');
     s
       ..city = city
       ..phone = prettyPhone(contactPhone)

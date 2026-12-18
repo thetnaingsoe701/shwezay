@@ -10,6 +10,18 @@ Future<AppState> fresh() async {
 }
 
 void main() {
+  test('terms: asked once, again after a version change', () async {
+    final s = await fresh();
+    s.chooseRole(Role.buyer);
+    s.logIn(asSeller: false, byPhone: true, id: '09450123456', code: '123456');
+    expect(s.needsTerms, isTrue); // demo account never accepted
+    s.acceptTerms();
+    expect(s.needsTerms, isFalse);
+    s.chooseRole(Role.seller);
+    expect(s.signUp(asSeller: true, byPhone: true, id: '09888000111', name: 'New Shop', code: '123456'), isNull);
+    expect(s.needsTerms, isFalse); // accepted at sign-up
+  });
+
   test('delivery, COD and self-collection prices', () async {
     final s = await fresh();
     final hla = s.seller('s1')!;

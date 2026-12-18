@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../common/legal.dart';
 import 'seller_shell.dart';
 
 /// Sends a seller to verification, waiting, blocked, or the shop.
@@ -122,8 +123,14 @@ class _ApplyPageState extends State<ApplyPage> {
         ]),
         Tick(cod, (v) => setState(() => cod = v), context.t('COD (ပစ္စည်းရောက်ငွေချေ) လက်ခံသည်', 'Accept cash on delivery')),
         Tick(agree, (v) => setState(() => agree = v),
-            context.t('ပစ္စည်းတစ်ခုတင်တိုင်း 100 ကျပ် ဖြစ်ပြီး လကုန် invoice ဖြင့် app အပြင်တွင် ပေးရမည်ကို သဘောတူသည်။ တားမြစ်ပစ္စည်း မရောင်းပါ။',
-                'I agree to 100 MMK per listed product, paid by monthly invoice outside the app, and will not sell banned items.')),
+            context.t('ရောင်းသူ စည်းကမ်းချက်များကို သဘောတူသည် (ပစ္စည်းတစ်ခု 100 ကျပ် လကုန် invoice၊ တားမြစ်ပစ္စည်း မရောင်း၊ ပြန်အမ်းငွေ စည်းကမ်း၊ ဝယ်သူ အချက်အလက် ကာကွယ်ရန်)။',
+                'I agree to the Seller terms (100 MMK per listed product by monthly invoice, no banned items, refund rules, protecting buyer data).')),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPage(tab: 2))),
+              child: Text(context.t('ရောင်းသူ စည်းကမ်းချက်များ ဖတ်ရန်', 'Read the Seller terms'))),
+        ),
         const SizedBox(height: 4),
         Text(context.t('Demo: ပုံမတင်လည်း ပို့နိုင်သည်။', 'Demo: you can send without photos.'), style: const TextStyle(color: Brand.muted, fontSize: 13)),
         const SizedBox(height: 12),

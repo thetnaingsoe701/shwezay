@@ -387,8 +387,8 @@ class HomeTab extends InheritedWidget {
 }
 
 /// App bar for inner pages: back, title, home, language.
-PreferredSizeWidget pageBar(BuildContext context, String title, {List<Widget> actions = const []}) =>
-    AppBar(title: Text(title), actions: [...actions, const HomeButton(), const LangButton()]);
+PreferredSizeWidget pageBar(BuildContext context, String title, {List<Widget> actions = const [], PreferredSizeWidget? bottom}) =>
+    AppBar(title: Text(title), actions: [...actions, const HomeButton(), const LangButton()], bottom: bottom);
 
 // ---------- domain widgets ----------
 String methodName(BuildContext c, PayMethod m) => switch (m) {
