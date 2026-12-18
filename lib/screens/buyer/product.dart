@@ -47,7 +47,7 @@ class _ProductPageState extends State<ProductPage> {
       (context.t('အသေးစိတ်', 'Details'), p.details),
       (context.t('အမျိုးအစား', 'Category'), context.mm ? c.mm : c.en),
       (context.t('ပို့ခ', 'Delivery'), deliveryLine(context, sel)),
-      if (sel.pickup) (context.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), [sel.pickupAddress, sel.pickupHours].where((x) => x.isNotEmpty).join(' · ')),
+      if (sel.pickup) (context.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), [context.city(sel.city), sel.pickupHours, context.t('လိပ်စာအပြည့်အစုံကို order တင်ပြီးမှ ပြမည်', 'full address shown after you order')].where((x) => x.isNotEmpty).join(' · ')),
     ].where((r) => r.$2.isNotEmpty).toList();
     final photos = p.photos.length;
     return Scaffold(
@@ -290,7 +290,7 @@ class ShopPage extends StatelessWidget {
               const SizedBox(height: 12),
               Section(children: [
                 KV(context.t('ပို့ခ', 'Delivery'), deliveryLine(context, sel)),
-                if (sel.pickup) KV(context.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), [sel.pickupAddress, sel.pickupHours].where((x) => x.isNotEmpty).join(' · ')),
+                if (sel.pickup) KV(context.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), [context.city(sel.city), sel.pickupHours, context.t('လိပ်စာအပြည့်အစုံကို order တင်ပြီးမှ ပြမည်', 'full address shown after you order')].where((x) => x.isNotEmpty).join(' · ')),
               ]),
               ContactCard(sel),
               Text(context.t('ပစ္စည်းများ (${list.length})', 'Products (${list.length})'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),

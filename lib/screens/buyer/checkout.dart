@@ -102,9 +102,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
           ),
         if (pk)
           Section(title: context.t('လာယူရမည့်နေရာ', 'Collect from'), children: [
-            Text(sel.pickupAddress),
+            Text(context.t('${context.city(sel.city)} · လိပ်စာအပြည့်အစုံကို order တင်ပြီးမှ ပြမည်', '${context.city(sel.city)} · Full address is shown after you order')),
             const SizedBox(height: 4),
-            Text([sel.pickupHours, sel.pickupNote, sel.phone].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Brand.muted)),
+            Text([sel.pickupHours, sel.pickupNote].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Brand.muted)),
             const SizedBox(height: 8),
             Text(context.t('Order တင်ပြီးလျှင် pickup code ရပါမည်။ ၃ ရက်အတွင်း လာယူပါ (sample rule)။', 'You get a pickup code after ordering. Collect within 3 days (sample rule).'),
                 style: const TextStyle(color: Brand.muted, fontSize: 13)),
