@@ -193,6 +193,7 @@ class Product {
   int price;
   int stock;
   String category;
+  String sub; // sub-category id (catalog.dart departments), '' = none
   String listed; // yyyy-MM-dd
   String description;
   List<String> sizes;
@@ -217,6 +218,7 @@ class Product {
     required this.price,
     required this.stock,
     required this.category,
+    this.sub = '',
     required this.listed,
     this.description = '',
     List<String>? sizes,
@@ -247,7 +249,7 @@ class Product {
 
   Map<String, dynamic> toJson() => {
         'id': id, 'sellerId': sellerId, 'nameMm': nameMm, 'nameEn': nameEn, 'price': price, 'stock': stock,
-        'category': category, 'listed': listed, 'description': description, 'sizes': sizes, 'colours': colours,
+        'category': category, 'sub': sub, 'listed': listed, 'description': description, 'sizes': sizes, 'colours': colours,
         'brand': brand, 'material': material, 'used': used, 'weight': weight, 'specs': specs,
         'optionPrices': optionPrices, 'readyDays': readyDays, 'details': details, 'photos': photos,
         'hidden': hidden, 'hiddenByAdmin': hiddenByAdmin,
@@ -255,7 +257,7 @@ class Product {
 
   factory Product.fromJson(Map<String, dynamic> j) => Product(
         id: j['id'], sellerId: j['sellerId'], nameMm: j['nameMm'], nameEn: j['nameEn'], price: j['price'],
-        stock: j['stock'], category: j['category'], listed: j['listed'], description: j['description'] ?? '',
+        stock: j['stock'], category: j['category'], sub: j['sub'] ?? '', listed: j['listed'], description: j['description'] ?? '',
         sizes: List<String>.from(j['sizes'] ?? []), colours: List<String>.from(j['colours'] ?? []),
         brand: j['brand'] ?? '', material: j['material'] ?? '', used: j['used'] ?? false, weight: (j['weight'] ?? 0.5).toDouble(),
         specs: Map<String, String>.from(j['specs'] ?? {}), optionPrices: Map<String, int>.from(j['optionPrices'] ?? {}),

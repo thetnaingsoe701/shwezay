@@ -10,6 +10,20 @@ Future<AppState> fresh() async {
 }
 
 void main() {
+  test('browse by department, sub-category and quick filters', () async {
+    final s = await fresh();
+    s.browse(dept: 'women');
+    expect(s.browseList('').map((p) => p.id), containsAll(['p1', 'p2', 'p3']));
+    expect(s.browseList('').map((p) => p.id), isNot(contains('p5')));
+    s.browse(sub: 'p-phone');
+    expect(s.homeDept, 'phones');
+    expect(s.browseList('').map((p) => p.id).toSet(), {'p5', 'p7'});
+    s.browse(quick: 'order');
+    expect(s.browseList('').map((p) => p.id), ['p14']);
+    s.browse(dept: 'kids');
+    expect(s.browseList(''), isEmpty);
+  });
+
   test('terms: asked once, again after a version change', () async {
     final s = await fresh();
     s.chooseRole(Role.buyer);

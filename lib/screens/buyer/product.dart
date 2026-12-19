@@ -45,7 +45,10 @@ class _ProductPageState extends State<ProductPage> {
       (context.mm ? c.opt1Mm : c.opt1En, p.sizes.map((x) => p.priceVaries ? '$x ${ks(context, p.priceFor(x))}' : x).join(', ')),
       (c.hasOpt2 ? (context.mm ? c.opt2Mm : c.opt2En) : context.t('အရောင်', 'Colour'), p.colours.join(', ')),
       (context.t('အသေးစိတ်', 'Details'), p.details),
-      (context.t('အမျိုးအစား', 'Category'), context.mm ? c.mm : c.en),
+      (context.t('အမျိုးအစား', 'Category'), switch (subOf(p.sub)) {
+        final x? => context.mm ? '${deptOfSub(x.id).mm} › ${x.mm}' : '${deptOfSub(x.id).en} › ${x.en}',
+        _ => context.mm ? c.mm : c.en,
+      }),
       (context.t('ပို့ခ', 'Delivery'), deliveryLine(context, sel)),
       if (sel.pickup) (context.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), [sel.pickupAddress, sel.pickupHours].where((x) => x.isNotEmpty).join(' · ')),
     ].where((r) => r.$2.isNotEmpty).toList();

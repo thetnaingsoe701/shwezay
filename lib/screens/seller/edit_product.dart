@@ -27,6 +27,7 @@ class _EditProductPageState extends State<EditProductPage> {
   final details = TextEditingController();
   final weight = TextEditingController(text: '0.5');
   String category = 'fashion';
+  String sub = '';
   bool used = false;
   bool hidden = false;
   List<String> photos = [];
@@ -61,6 +62,7 @@ class _EditProductPageState extends State<EditProductPage> {
       details.text = p.details;
       weight.text = '${p.weight}'.replaceAll(RegExp(r'\.0$'), '');
       category = p.category;
+      sub = p.sub;
       used = p.used;
       hidden = p.hidden;
       photos = [...p.photos];
@@ -79,6 +81,10 @@ class _EditProductPageState extends State<EditProductPage> {
     if (mm.text.trim().isEmpty && en.text.trim().isEmpty) return toast(context, context.t('အမည် ထည့်ပါ', 'Enter a name'));
     if (n <= 0) return toast(context, context.t('ဈေးနှုန်း ထည့်ပါ', 'Enter a price'));
     if (k == null || k < 0) return toast(context, context.t('လက်ကျန် ထည့်ပါ', 'Enter stock'));
+    final subs = subsFor(category);
+    if (subs.isNotEmpty && !subs.any((x) => x.$2.id == sub)) {
+      return toast(context, context.t('အမျိုးအစားခွဲ ရွေးပါ', 'Choose a sub-category'));
+    }
     final cat = categoryOf(category);
     int? toInt(String v) => int.tryParse(asciiDigits(v).replaceAll(',', '').trim());
     final opts = _split(sizes.text);
@@ -104,6 +110,7 @@ class _EditProductPageState extends State<EditProductPage> {
       price: n,
       stock: k,
       category: category,
+      sub: sub,
       listed: existing?.listed ?? st.today,
       description: desc.text.trim(),
       sizes: opts,
@@ -184,9 +191,39 @@ class _EditProductPageState extends State<EditProductPage> {
                 child: Row(children: [Icon(c.icon, size: 20, color: c.colour), const SizedBox(width: 10), Text(context.mm ? c.mm : c.en)]),
               ),
           ],
-          onChanged: (v) => setState(() => category = v!),
+          onChanged: (v) => setState(() {
+            category = v!;
+            if (!subsFor(category).any((x) => x.$2.id == sub)) sub = '';
+          }),
         ),
         const SizedBox(height: 12),
+        Builder(builder: (context) {
+          final subs = subsFor(category);
+          if (subs.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('sub-$category'),
+              initialValue: subs.any((x) => x.$2.id == sub) ? sub : null,
+              menuMaxHeight: 420,
+              decoration: InputDecoration(
+                labelText: context.t('အမျိုးအစားခွဲ (ဝယ်သူ ရှာရလွယ်စေရန်)', 'Sub-category (helps buyers find it)'),
+              ),
+              items: [
+                for (final (d, x) in subs)
+                  DropdownMenuItem(
+                    value: x.id,
+                    child: Row(children: [
+                      Icon(x.icon, size: 20, color: d.colour),
+                      const SizedBox(width: 10),
+                      Flexible(child: Text(context.mm ? '${d.mm} · ${x.mm}' : '${d.en} · ${x.en}', overflow: TextOverflow.ellipsis)),
+                    ]),
+                  ),
+              ],
+              onChanged: (v) => setState(() => sub = v ?? ''),
+            ),
+          );
+        }),
         Row(children: [
           Expanded(child: Field(context.t('ဈေးနှုန်း (ကျပ်)', 'Price (MMK)'), price, keyboard: TextInputType.number)),
           const SizedBox(width: 10),

@@ -36,7 +36,7 @@ const demoCode = '123456';
 
 class AppState extends ChangeNotifier {
   static const _key = 'shwezay-state-v1';
-  static const version = 4;
+  static const version = 5;
 
   String lang = 'mm';
   bool langChosen = false;
@@ -91,6 +91,52 @@ class AppState extends ChangeNotifier {
   Order? order(String id) => orders.where((o) => o.id == id).firstOrNull;
 
   bool visible(Product? p) => p != null && !p.hidden && (seller(p.sellerId)?.live ?? false);
+
+  // ---------- buyer browsing (Home filters; not saved) ----------
+  String homeDept = 'all'; // 'all' or a department id
+  String homeSub = ''; // sub-category id
+  String homeQuick = ''; // new | free | order | used | best
+
+  void browse({String dept = 'all', String sub = '', String quick = ''}) {
+    homeDept = sub.isNotEmpty ? deptOfSub(sub).id : dept;
+    homeSub = sub;
+    homeQuick = quick;
+    notifyListeners();
+  }
+
+  bool inDept(Product p, Dept d) => p.sub.isNotEmpty ? d.subs.any((x) => x.id == p.sub) : d.fallback.contains(p.category);
+
+  /// Units sold (paid orders) per product, for "Best sellers".
+  int soldQty(String productId) => orders
+      .where((o) => o.paid)
+      .fold(0, (a, o) => a + o.items.where((x) => x.productId == productId).fold(0, (b, x) => b + x.qty));
+
+  /// Products for the current Home filters and search text.
+  List<Product> browseList(String query) {
+    final q = query.trim().toLowerCase();
+    var list = products.where((p) {
+      if (!visible(p)) return false;
+      if (homeSub.isNotEmpty && p.sub != homeSub) return false;
+      if (homeSub.isEmpty && homeDept != 'all' && !inDept(p, deptOf(homeDept))) return false;
+      switch (homeQuick) {
+        case 'free':
+          if ((seller(p.sellerId)?.freeOver ?? 0) <= 0) return false;
+        case 'order':
+          if (p.readyDays <= 0) return false;
+        case 'used':
+          if (!p.used) return false;
+        case 'best':
+          if (soldQty(p.id) <= 0) return false;
+      }
+      if (q.isEmpty) return true;
+      final sel = seller(p.sellerId)!;
+      final sub = subOf(p.sub);
+      return '${p.nameMm} ${p.nameEn} ${p.brand} ${sel.name} ${sel.nameMm} ${sub?.en ?? ''} ${sub?.mm ?? ''}'.toLowerCase().contains(q);
+    }).toList();
+    if (homeQuick == 'new') list.sort((a, b) => b.listed.compareTo(a.listed));
+    if (homeQuick == 'best') list.sort((a, b) => soldQty(b.id).compareTo(soldQty(a.id)));
+    return list;
+  }
 
   int get cartCount => cart.where((c) => visible(product(c.productId))).fold(0, (a, c) => a + c.qty);
 
@@ -758,6 +804,7 @@ class AppState extends ChangeNotifier {
         ..price = draft.price
         ..stock = draft.stock
         ..category = draft.category
+        ..sub = draft.sub
         ..description = draft.description
         ..sizes = draft.sizes
         ..colours = draft.colours

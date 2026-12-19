@@ -97,3 +97,117 @@ const _swatches = {
 
 Color swatchOf(String name) =>
     _swatches[name.toLowerCase().trim().split(RegExp(r'\s+')).last] ?? const Color(0xFFBBBBBB);
+
+// ---------- departments and sub-categories (buyer browsing) ----------
+
+/// A sub-category a seller picks for a product. [cat] is the main category (for detail fields).
+class SubCat {
+  final String id, cat, mm, en;
+  final IconData icon;
+  const SubCat(this.id, this.cat, this.mm, this.en, this.icon);
+}
+
+/// A top tab on the buyer Home and a row in the Category tab.
+class Dept {
+  final String id, mm, en;
+  final IconData icon;
+  final Color colour;
+  final List<SubCat> subs;
+  /// Main categories whose products without a sub-category still show here.
+  final List<String> fallback;
+  const Dept(this.id, this.mm, this.en, this.icon, this.colour, this.subs, {this.fallback = const []});
+}
+
+const departments = <Dept>[
+  Dept('women', 'အမျိုးသမီး', 'Women', Icons.woman_rounded, Color(0xFFD9486A), [
+    SubCat('w-dress', 'fashion', 'ဂါဝန်', 'Dresses', Icons.checkroom_rounded),
+    SubCat('w-tops', 'fashion', 'အင်္ကျီ', 'Tops & blouses', Icons.dry_cleaning_rounded),
+    SubCat('w-htamein', 'fashion', 'ထဘီ နှင့် ရင်ဖုံး', 'Htamein & yinphone', Icons.texture_rounded),
+    SubCat('w-pants', 'fashion', 'ဘောင်းဘီ နှင့် စကတ်', 'Pants & skirts', Icons.straighten_rounded),
+    SubCat('w-under', 'fashion', 'အတွင်းခံ နှင့် ညဝတ်', 'Underwear & sleepwear', Icons.bedtime_rounded),
+    SubCat('w-shoes', 'bag', 'အမျိုးသမီး ဖိနပ်', 'Shoes & sandals', Icons.ice_skating_rounded),
+    SubCat('w-bags', 'bag', 'လက်ကိုင်အိတ်', 'Handbags', Icons.shopping_bag_rounded),
+    SubCat('w-jewel', 'fashion', 'လက်ဝတ်ရတနာ', 'Jewellery & accessories', Icons.diamond_rounded),
+  ]),
+  Dept('men', 'အမျိုးသား', 'Men', Icons.man_rounded, Color(0xFF2F5FD0), [
+    SubCat('m-tshirt', 'fashion', 'တီရှပ်', 'T-shirts', Icons.checkroom_rounded),
+    SubCat('m-shirt', 'fashion', 'ရှပ်အင်္ကျီ', 'Shirts', Icons.dry_cleaning_rounded),
+    SubCat('m-longyi', 'fashion', 'လုံချည် နှင့် တိုက်ပုံ', 'Longyi & taikpon', Icons.texture_rounded),
+    SubCat('m-pants', 'fashion', 'ဘောင်းဘီရှည်', 'Pants & jeans', Icons.straighten_rounded),
+    SubCat('m-shorts', 'fashion', 'ဘောင်းဘီတို', 'Shorts', Icons.sports_handball_rounded),
+    SubCat('m-under', 'fashion', 'အတွင်းခံ နှင့် ညဝတ်', 'Underwear & sleepwear', Icons.bedtime_rounded),
+    SubCat('m-shoes', 'bag', 'အမျိုးသား ဖိနပ်', 'Shoes & slippers', Icons.hiking_rounded),
+    SubCat('m-bags', 'bag', 'အိတ် နှင့် ပိုက်ဆံအိတ်', 'Bags & wallets', Icons.wallet_rounded),
+  ]),
+  Dept('kids', 'ကလေး', 'Kids', Icons.child_care_rounded, Color(0xFFE0749B), [
+    SubCat('k-baby', 'baby', 'နို့စို့ကလေး အဝတ်', 'Baby clothes', Icons.child_friendly_rounded),
+    SubCat('k-girls', 'baby', 'မိန်းကလေး အဝတ်', 'Girls\' clothes', Icons.girl_rounded),
+    SubCat('k-boys', 'baby', 'ယောက်ျားလေး အဝတ်', 'Boys\' clothes', Icons.boy_rounded),
+    SubCat('k-toys', 'baby', 'ကစားစရာ', 'Toys', Icons.toys_rounded),
+    SubCat('k-diaper', 'baby', 'ဒိုင်ပါ နှင့် သန့်ရှင်းရေး', 'Diapers & care', Icons.baby_changing_station_rounded),
+    SubCat('k-feed', 'baby', 'နို့ဘူး နှင့် အစာကျွေး', 'Feeding', Icons.local_drink_rounded),
+    SubCat('k-school', 'books', 'ကျောင်းသုံးပစ္စည်း', 'School supplies', Icons.backpack_rounded),
+  ], fallback: ['baby']),
+  Dept('beauty', 'အလှကုန်', 'Beauty', Icons.spa_rounded, Color(0xFFA24FC4), [
+    SubCat('b-skin', 'beauty', 'အသားအရေ ထိန်းသိမ်း', 'Skincare', Icons.face_retouching_natural_rounded),
+    SubCat('b-makeup', 'beauty', 'မိတ်ကပ်', 'Makeup', Icons.brush_rounded),
+    SubCat('b-thanaka', 'beauty', 'သနပ်ခါး', 'Thanaka', Icons.eco_rounded),
+    SubCat('b-hair', 'beauty', 'ဆံပင် ထိန်းသိမ်း', 'Hair care', Icons.content_cut_rounded),
+    SubCat('b-scent', 'beauty', 'ရေမွှေး', 'Fragrance', Icons.local_florist_rounded),
+    SubCat('b-body', 'beauty', 'ကိုယ်ခန္ဓာ ထိန်းသိမ်း', 'Bath & body', Icons.soap_rounded),
+  ], fallback: ['beauty']),
+  Dept('phones', 'ဖုန်း', 'Phones', Icons.smartphone_rounded, Color(0xFF3567CF), [
+    SubCat('p-phone', 'phone', 'ဖုန်း', 'Mobile phones', Icons.smartphone_rounded),
+    SubCat('p-case', 'phone', 'ဖုန်းကာဗာ နှင့် မှန်', 'Cases & screen guards', Icons.phone_android_rounded),
+    SubCat('p-charge', 'phone', 'အားသွင်းကြိုး နှင့် Power bank', 'Chargers & power banks', Icons.battery_charging_full_rounded),
+    SubCat('p-audio', 'phone', 'နားကြပ် နှင့် စပီကာ', 'Earphones & speakers', Icons.headphones_rounded),
+    SubCat('p-watch', 'phone', 'Smart watch', 'Smart watches', Icons.watch_rounded),
+    SubCat('p-tablet', 'phone', 'Tablet', 'Tablets', Icons.tablet_mac_rounded),
+  ], fallback: ['phone']),
+  Dept('electronics', 'လျှပ်စစ်', 'Electronics', Icons.tv_rounded, Color(0xFF2B7A9E), [
+    SubCat('e-tv', 'electronics', 'TV နှင့် အသံစနစ်', 'TV & audio', Icons.tv_rounded),
+    SubCat('e-kitchen', 'electronics', 'မီးဖိုချောင်သုံး လျှပ်စစ်', 'Kitchen appliances', Icons.microwave_rounded),
+    SubCat('e-fan', 'electronics', 'ပန်ကာ နှင့် အအေးပေးစက်', 'Fans & coolers', Icons.mode_fan_off_rounded),
+    SubCat('e-solar', 'electronics', 'ဆိုလာ နှင့် မီးအရန်', 'Solar & backup power', Icons.solar_power_rounded),
+    SubCat('e-computer', 'electronics', 'ကွန်ပျူတာ', 'Computers', Icons.laptop_rounded),
+    SubCat('e-camera', 'electronics', 'ကင်မရာ', 'Cameras', Icons.photo_camera_rounded),
+  ], fallback: ['electronics']),
+  Dept('home', 'အိမ်', 'Home', Icons.chair_rounded, Color(0xFF16907F), [
+    SubCat('h-kitchen', 'home', 'မီးဖိုချောင် ပစ္စည်း', 'Kitchenware', Icons.soup_kitchen_rounded),
+    SubCat('h-bed', 'home', 'အိပ်ယာ နှင့် ခြင်ထောင်', 'Bedding & nets', Icons.bed_rounded),
+    SubCat('h-decor', 'home', 'အိမ်အလှဆင်', 'Decor', Icons.wallpaper_rounded),
+    SubCat('h-store', 'home', 'သိုလှောင်ပစ္စည်း', 'Storage', Icons.inventory_2_rounded),
+    SubCat('h-clean', 'home', 'သန့်ရှင်းရေး', 'Cleaning', Icons.cleaning_services_rounded),
+    SubCat('h-furniture', 'home', 'ပရိဘောဂ', 'Furniture', Icons.weekend_rounded),
+    SubCat('h-plant', 'garden', 'အပင် နှင့် ဥယျာဉ်', 'Plants & garden', Icons.local_florist_rounded),
+  ], fallback: ['home', 'garden']),
+  Dept('food', 'အစားအသောက်', 'Food', Icons.ramen_dining_rounded, Color(0xFFD67B12), [
+    SubCat('f-snack', 'food', 'မုန့် နှင့် သရေစာ', 'Snacks', Icons.cookie_rounded),
+    SubCat('f-tea', 'food', 'လက်ဖက် နှင့် ကော်ဖီ', 'Tea, laphet & coffee', Icons.emoji_food_beverage_rounded),
+    SubCat('f-dried', 'food', 'ငါးခြောက် နှင့် အခြောက်', 'Dried fish & dried food', Icons.set_meal_rounded),
+    SubCat('f-sauce', 'food', 'ငါးပိ နှင့် ဟင်းခတ်', 'Ngapi & seasoning', Icons.soup_kitchen_rounded),
+    SubCat('f-rice', 'food', 'ဆန် နှင့် ဆီ', 'Rice & oil', Icons.rice_bowl_rounded),
+    SubCat('f-home', 'food', 'အိမ်လုပ် အစားအစာ', 'Homemade food', Icons.bakery_dining_rounded),
+    SubCat('f-drink', 'food', 'အချိုရည်', 'Drinks', Icons.local_cafe_rounded),
+  ], fallback: ['food']),
+  Dept('more', 'အခြား', 'More', Icons.grid_view_rounded, Color(0xFF6F7780), [
+    SubCat('o-books', 'books', 'စာအုပ်', 'Books', Icons.menu_book_rounded),
+    SubCat('o-station', 'books', 'စာရေးကိရိယာ', 'Stationery', Icons.edit_rounded),
+    SubCat('o-sports', 'sports', 'အားကစား', 'Sports', Icons.sports_soccer_rounded),
+    SubCat('o-motor', 'motor', 'ဆိုင်ကယ် ပစ္စည်း', 'Motorbike parts', Icons.two_wheeler_rounded),
+    SubCat('o-car', 'motor', 'ကား ပစ္စည်း', 'Car accessories', Icons.directions_car_rounded),
+    SubCat('o-hand', 'handmade', 'လက်မှုပစ္စည်း', 'Handmade', Icons.palette_rounded),
+    SubCat('o-pets', 'pets', 'အိမ်မွေးတိရစ္ဆာန်', 'Pets', Icons.pets_rounded),
+    SubCat('o-other', 'other', 'အခြား', 'Others', Icons.category_rounded),
+  ], fallback: ['books', 'sports', 'motor', 'handmade', 'pets', 'other']),
+];
+
+final Map<String, SubCat> _subById = {for (final d in departments) for (final s in d.subs) s.id: s};
+SubCat? subOf(String id) => _subById[id];
+Dept deptOf(String id) => departments.firstWhere((d) => d.id == id, orElse: () => departments.last);
+
+/// The department a sub-category belongs to.
+Dept deptOfSub(String subId) => departments.firstWhere((d) => d.subs.any((s) => s.id == subId), orElse: () => departments.last);
+
+/// Sub-categories a seller can choose for a main category.
+List<(Dept, SubCat)> subsFor(String cat) => [for (final d in departments) for (final s in d.subs) if (s.cat == cat) (d, s)];

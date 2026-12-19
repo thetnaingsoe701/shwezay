@@ -5,6 +5,7 @@ import '../../l10n.dart';
 import '../common/legal.dart';
 import '../../widgets/common.dart';
 import 'cart.dart';
+import 'category_page.dart';
 import 'home.dart';
 import 'orders.dart';
 import 'profile.dart';
@@ -34,7 +35,8 @@ class _BuyerShellState extends State<BuyerShell> {
       goHome: () => go(0),
       child: Scaffold(
         body: IndexedStack(index: tab, children: [
-          BuyerHome(openCart: () => go(1)),
+          BuyerHome(openCart: () => go(2)),
+          CategoryPage(openHome: () => go(0)),
           const CartPage(),
           const MyOrdersPage(),
           const ProfilePage(),
@@ -44,6 +46,7 @@ class _BuyerShellState extends State<BuyerShell> {
           onDestinationSelected: go,
           destinations: [
             NavigationDestination(icon: const Icon(Icons.storefront_outlined), selectedIcon: const Icon(Icons.storefront), label: context.t('ပင်မ', 'Home')),
+            NavigationDestination(icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view_rounded), label: context.t('အမျိုးအစား', 'Category')),
             NavigationDestination(
               icon: Badge(isLabelVisible: cart > 0, label: Text('$cart'), child: const Icon(Icons.shopping_cart_outlined)),
               selectedIcon: Badge(isLabelVisible: cart > 0, label: Text('$cart'), child: const Icon(Icons.shopping_cart)),
