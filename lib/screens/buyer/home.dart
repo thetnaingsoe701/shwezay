@@ -56,7 +56,7 @@ class _BuyerHomeState extends State<BuyerHome> {
         SliverAppBar(
           pinned: true,
           floating: true,
-          backgroundColor: Brand.green,
+          backgroundColor: Brand.navy,
           foregroundColor: Colors.white,
           titleSpacing: 16,
           title: Row(children: [

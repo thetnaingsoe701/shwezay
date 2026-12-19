@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 class Brand {
   static const green = Color(0xFF0B5A34);
+  static const navy = Color(0xFF16244A);
   static const greenLight = Color(0xFFE3F1E8);
   static const gold = Color(0xFFF4B400);
   static const goldLight = Color(0xFFFFF4D1);

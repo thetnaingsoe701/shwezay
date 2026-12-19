@@ -352,15 +352,29 @@ class LogoutButton extends StatelessWidget {
   final Color? color;
   const LogoutButton({super.key, this.color});
   @override
-  Widget build(BuildContext context) => IconButton(
-        tooltip: context.t('ထွက်မည်', 'Log out'),
-        icon: Icon(Icons.logout_rounded, color: color),
-        onPressed: () async {
+  Widget build(BuildContext context) {
+    final c = color ?? Brand.ink;
+    return Semantics(
+      button: true,
+      label: context.t('ထွက်မည်', 'Log out'),
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () async {
           if (await confirm(context, title: context.t('ထွက်မည်လား', 'Log out?'), ok: context.t('ထွက်မည်', 'Log out'))) {
             if (context.mounted) AppScope.read(context).logOut();
           }
         },
-      );
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.logout_rounded, color: c, size: 22),
+            Text(context.t('ထွက်မည်', 'Log out'), style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w600, height: 1.2)),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class LangButton extends StatelessWidget {
