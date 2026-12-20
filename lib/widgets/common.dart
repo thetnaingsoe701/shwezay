@@ -580,7 +580,10 @@ String deliveryLine(BuildContext c, Seller s) {
   parts.add(
     s.noOtherCities
         ? c.t('အခြားမြို့ မပို့', 'No other cities')
-        : '${s.otherCities.isEmpty ? c.t('အခြားမြို့', 'Other cities') : s.otherCities.map(c.city).join(', ')} ${ks(c, s.deliveryOther)}${days(s.daysOther)}',
+        : [
+            for (final r in s.rates) '${c.city(r.city)} ${ks(c, r.fee)}${days(r.days)}',
+            if (s.otherAll || s.rates.isEmpty) '${c.t('အခြားမြို့', 'Other cities')} ${ks(c, s.deliveryOther)}${days(s.daysOther)}',
+          ].join('\n'),
   );
   if (s.freeOver > 0) {
     parts.add(

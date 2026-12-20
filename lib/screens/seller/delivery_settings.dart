@@ -59,7 +59,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
   /// Lets the seller pick a city not used yet, or type a new one.
   Future<String?> pickCity() async {
     final st = AppScope.read(context);
-    final taken = {d.city, ...d.localCities, ...d.otherCities};
+    final taken = {d.city, ...d.localCities, ...d.rates.map((r) => r.city)};
     final left = st.allCities.where((c) => !taken.contains(c)).toList();
     final pick = await showModalBottomSheet<String>(
       context: context,
@@ -114,6 +114,18 @@ class _DeliveryTabState extends State<DeliveryTab> {
       return null;
     }
     return name;
+  }
+
+  Future<void> deleteRate(CityRate r) async {
+    if (await confirm(
+      context,
+      title: context.t('${context.city(r.city)} ကို ဖျက်မည်လား', 'Delete ${r.city}?'),
+      body: context.t('သိမ်းမှ အတည်ဖြစ်မည်။', 'Tap Save to keep the change.'),
+      ok: context.t('ဖျက်မည်', 'Delete'),
+      danger: true,
+    )) {
+      up(() => d.rates.remove(r));
+    }
   }
 
   /// City chips with a delete cross, plus an "Add city" chip.
@@ -171,7 +183,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
                     onChanged: (v) => up(() {
                       d.city = v!;
                       d.localCities.remove(v);
-                      d.otherCities.remove(v);
+                      d.rates.removeWhere((r) => r.city == v);
                     }),
                   ),
                   const SizedBox(height: 10),
@@ -202,26 +214,92 @@ class _DeliveryTabState extends State<DeliveryTab> {
                     subtitle: Text(context.t('ပိတ်ထားလျှင် ကိုယ့်မြို့တွင်သာ ပို့သည်', 'Off = I deliver only in my city')),
                   ),
                   if (!d.noOtherCities) ...[
-                    Text(
-                      d.otherCities.isEmpty
-                          ? context.t('မြို့ မထည့်ထားလျှင် မြို့အားလုံး ပို့သည်', 'No city added = I deliver to all cities')
-                          : context.t('ဤမြို့များသို့သာ ပို့သည်', 'I deliver only to these cities'),
-                      style: const TextStyle(color: Brand.muted, fontSize: 13),
+                    for (final r in d.rates)
+                      Container(
+                        key: ObjectKey(r),
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Brand.line),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.location_city_outlined, size: 20, color: Brand.muted),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(context.city(r.city), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                ),
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(foregroundColor: Brand.red),
+                                  onPressed: () => deleteRate(r),
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                                  label: Text(context.t('ဖျက်ရန်', 'Delete')),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: num(context.t('ပို့ခ', 'Fee'), r.fee, (v) => r.fee = v, key: ValueKey('f${identityHashCode(r)}$_v')),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    flex: 2,
+                                    child: text(
+                                      context.t('ကြာချိန်', 'Days'),
+                                      r.days,
+                                      (v) => r.days = v,
+                                      hint: '2-3',
+                                      suffix: context.t('ရက်', 'days'),
+                                      key: ValueKey('d${identityHashCode(r)}$_v'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final c = await pickCity();
+                          if (c != null) up(() => d.rates.add(CityRate(c, d.deliveryOther, d.daysOther)));
+                        },
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(context.t('မြို့ ထည့်ရန်', 'Add city')),
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    cityChips(d.otherCities),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 3, child: num(context.t('အခြားမြို့ ပို့ခ', 'Other cities fee'), d.deliveryOther, (v) => d.deliveryOther = v)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: 2,
-                          child: text(context.t('ကြာချိန်', 'Days'), d.daysOther, (v) => d.daysOther = v, hint: '3-5', suffix: context.t('ရက်', 'days')),
-                        ),
-                      ],
-                    ),
+                    if (d.rates.isNotEmpty)
+                      Tick(d.otherAll, (v) => up(() => d.otherAll = v), context.t('ကျန်မြို့အားလုံးသို့လည်း ပို့သည်', 'Also deliver to all other cities')),
+                    if (d.otherAll || d.rates.isEmpty) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: num(context.t('ကျန်မြို့အားလုံး ပို့ခ', 'All other cities fee'), d.deliveryOther, (v) => d.deliveryOther = v),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 2,
+                            child: text(context.t('ကြာချိန်', 'Days'), d.daysOther, (v) => d.daysOther = v, hint: '3-5', suffix: context.t('ရက်', 'days')),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ],
               ),

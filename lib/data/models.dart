@@ -82,7 +82,7 @@ class Seller {
   String daysOther;
   List<CityRate> rates; // prices for named cities, besides the shop's own
   List<String> localCities; // more cities charged the same as the shop's own city
-  List<String> otherCities; // other cities served at deliveryOther; empty = all
+  bool otherAll; // also deliver to every city not in rates, at deliveryOther
   ExtraMode extraMode;
   double kgIncluded; // weight included in the base fee
   int perKg; // per extra kg (or part of one)
@@ -139,7 +139,7 @@ class Seller {
     this.daysOther = '3-5',
     List<CityRate>? rates,
     List<String>? localCities,
-    List<String>? otherCities,
+    this.otherAll = true,
     ExtraMode? extraMode,
     this.kgIncluded = 1,
     this.perKg = 0,
@@ -168,7 +168,6 @@ class Seller {
        deliveryOther = deliveryOther ?? delivery,
        rates = rates ?? [],
        localCities = localCities ?? [],
-       otherCities = otherCities ?? [],
        extraMode = extraMode ?? (deliveryPerItem > 0 ? ExtraMode.item : ExtraMode.none),
        docs = docs ?? {};
 
@@ -205,7 +204,7 @@ class Seller {
     'daysOther': daysOther,
     'rates': rates.map((e) => e.toJson()).toList(),
     'localCities': localCities,
-    'otherCities': otherCities,
+    'otherAll': otherAll,
     'extraMode': extraMode.name,
     'kgIncluded': kgIncluded,
     'perKg': perKg,
@@ -259,7 +258,7 @@ class Seller {
     daysLocal: j['daysLocal'] ?? '1-2',
     daysOther: j['daysOther'] ?? '3-5',
     localCities: List<String>.from(j['localCities'] ?? []),
-    otherCities: List<String>.from(j['otherCities'] ?? []),
+    otherAll: j['otherAll'] ?? true,
     rates: [for (final x in (j['rates'] ?? [])) CityRate.fromJson(Map<String, dynamic>.from(x))],
     extraMode: j['extraMode'] == null ? null : ExtraMode.values.byName(j['extraMode']),
     kgIncluded: (j['kgIncluded'] ?? 1).toDouble(),

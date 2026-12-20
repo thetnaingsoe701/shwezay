@@ -61,9 +61,10 @@ void main() {
     final s = await fresh();
     final hla = s.seller('s1')!;
     final mdy = s.quote(hla, 'Mandalay', qty: 1, m: PayMethod.kpay, goods: 20000)!;
-    expect(mdy.base, 4500); // other cities fee
-    final kz = s.seller('s2')!; // delivers only to Yangon and Nay Pyi Taw
-    expect(s.quote(kz, 'Yangon', qty: 1, m: PayMethod.kpay, goods: 20000)!.base, 6000);
+    expect(mdy.base, 4000); // own row
+    expect(mdy.days, '2-4');
+    final kz = s.seller('s2')!; // rows for Yangon and Nay Pyi Taw only
+    expect(s.quote(kz, 'Yangon', qty: 1, m: PayMethod.kpay, goods: 20000)!.base, 5000); // own row
     expect(s.quote(kz, 'Bago', qty: 1, m: PayMethod.kpay, goods: 20000), isNull);
     expect(s.payMethods(hla, 'Yangon', pickup: false), containsAll([PayMethod.kpay, PayMethod.wave, PayMethod.aya]));
     expect(s.quote(hla, 'Thanlyin', qty: 3, m: PayMethod.kpay, goods: 20000)!.ship, 2500); // same price as Yangon
@@ -71,7 +72,7 @@ void main() {
     expect(s.quote(hla, 'Taunggyi', qty: 1, m: PayMethod.kpay, goods: 20000)!.base, 4500); // other cities
     expect(s.quote(hla, 'Yangon', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0); // free over 60,000
     expect(s.quote(hla, 'Thanlyin', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0);
-    expect(s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 4500); // not free there
+    expect(s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 4000); // not free there
     expect(s.freeGap(hla, 'Yangon', 50000), 10000);
     expect(s.addCity(' hmawbi '), 'Hmawbi');
     expect(s.addCity('Hmawbi'), 'Hmawbi'); // no duplicate

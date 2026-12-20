@@ -48,6 +48,7 @@ class Seed {
       codLocalOnly: true,
 
       localCities: ['Thanlyin'],
+      rates: [CityRate('Mandalay', 4000, '2-4')],
       freeOver: 60000,
       freeLocalOnly: true,
       pickup: true,
@@ -79,7 +80,8 @@ class Seed {
       cod: false,
       daysLocal: '1',
       daysOther: '3-5',
-      otherCities: ['Yangon', 'Nay Pyi Taw'],
+      rates: [CityRate('Yangon', 5000, '2-3'), CityRate('Nay Pyi Taw', 4500, '2-3')],
+      otherAll: false,
       freeOver: 500000,
       facebook: 'facebook.com/mdyphoneshop',
       showFacebook: true,

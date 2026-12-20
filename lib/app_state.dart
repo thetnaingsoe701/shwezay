@@ -35,7 +35,7 @@ const demoCode = '123456';
 
 class AppState extends ChangeNotifier {
   static const _key = 'shwezay-state-v1';
-  static const version = 6;
+  static const version = 7;
 
   String lang = 'mm';
   bool langChosen = false;
@@ -485,7 +485,13 @@ class AppState extends ChangeNotifier {
       if (local) {
         base = s.delivery;
         days = s.daysLocal;
-      } else if (s.noOtherCities || (s.otherCities.isNotEmpty && !s.otherCities.contains(city))) {
+      } else if (s.noOtherCities) {
+        return null;
+      } else if (s.rates.any((r) => r.city == city)) {
+        final r = s.rates.firstWhere((r) => r.city == city);
+        base = r.fee;
+        days = r.days;
+      } else if (!s.otherAll) {
         return null;
       } else {
         base = s.deliveryOther;
@@ -507,7 +513,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Cities a seller delivers to, for the buyer's dropdown hint.
-  bool delivers(Seller s, String city) => s.isLocal(city) || (!s.noOtherCities && (s.otherCities.isEmpty || s.otherCities.contains(city)));
+  bool delivers(Seller s, String city) => s.isLocal(city) || (!s.noOtherCities && (s.otherAll || s.rates.any((r) => r.city == city)));
 
   /// What a buyer still needs to add for free delivery, or null.
   int? freeGap(Seller s, String city, int goods) {
@@ -777,8 +783,11 @@ class AppState extends ChangeNotifier {
       ..delivery = d.delivery
       ..daysLocal = d.daysLocal.trim()
       ..localCities = [...d.localCities.where((c) => c != d.city)]
-      ..rates = []
-      ..otherCities = [...d.otherCities.where((c) => !d.isLocal(c))]
+      ..rates = [
+        for (final r in d.rates)
+          if (!d.isLocal(r.city)) CityRate(r.city, r.fee, r.days.trim()),
+      ]
+      ..otherAll = d.otherAll || d.rates.isEmpty
       ..deliveryOther = d.deliveryOther
       ..daysOther = d.daysOther.trim()
       ..noOtherCities = d.noOtherCities
