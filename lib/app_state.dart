@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/catalog.dart';
+import 'data/cloud.dart';
 import 'data/models.dart';
 import 'data/seed.dart';
 import 'l10n.dart';
@@ -149,6 +151,10 @@ class AppState extends ChangeNotifier {
   // ---------- persistence ----------
   static Future<AppState> load() async {
     final s = AppState();
+    if (Cloud.enabled) {
+      await s._loadLive();
+      return s;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_key);
@@ -183,12 +189,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 300), _save);
+    if (live) _push();
   }
 
   Future<void> _save() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, jsonEncode(_toJson()));
+      await prefs.setString(live ? _liveKey : _key, jsonEncode(live ? _localJson() : _toJson()));
     } catch (_) {
       // storage full (large photos): keep working in memory
     }
@@ -365,6 +372,10 @@ class AppState extends ChangeNotifier {
   }
 
   void logOut() {
+    if (live) {
+      _liveLeave();
+      return;
+    }
     if (role == Role.seller) {
       sellerId = null;
     } else if (role == Role.admin) {
@@ -376,6 +387,7 @@ class AppState extends ChangeNotifier {
   }
 
   void adminLogIn() {
+    if (live) return; // real admin signs in with adminSignIn()
     adminIn = true;
     changed();
   }
@@ -398,6 +410,11 @@ class AppState extends ChangeNotifier {
     }
     buyers.remove(b);
     cart.clear();
+    if (live) {
+      changed();
+      _liveLeave(deleteUser: true);
+      return;
+    }
     buyerId = null;
     changed();
   }
@@ -408,6 +425,11 @@ class AppState extends ChangeNotifier {
     s.status = SellerStatus.deleted;
     for (final p in products.where((p) => p.sellerId == s.id)) {
       p.hidden = true;
+    }
+    if (live) {
+      changed();
+      _liveLeave();
+      return;
     }
     sellerId = null;
     changed();
@@ -532,6 +554,7 @@ class AppState extends ChangeNotifier {
   }
 
   String _nextOrderId() {
+    if (live) return 'ZL-${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
     final n = orders.map((o) => int.tryParse(o.id.substring(3)) ?? 0).fold(1041, max) + 1;
     return 'SZ-$n';
   }
@@ -698,7 +721,7 @@ class AppState extends ChangeNotifier {
     reports.insert(
       0,
       Report(
-        id: 'R-${(8 + reports.length).toString().padLeft(2, '0')}',
+        id: live ? 'R-${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}' : 'R-${(8 + reports.length).toString().padLeft(2, '0')}',
         aboutProduct: aboutProduct,
         target: target,
         reason: reason,
@@ -965,9 +988,391 @@ class AppState extends ChangeNotifier {
     s.listingsPaused = on;
     changed();
   }
+
+  // ---------- real accounts and shared data (Firebase) ----------
+  static const _liveKey = 'zaeelink-live-v1';
+
+  /// True in the real Android app; false in the web preview and tests (demo data).
+  bool get live => Cloud.enabled;
+
+  Sync? _sync;
+  Map<String, Map<String, String?>> _privDocs = {}; // seller id -> NRC/selfie photos (owner + admin only)
+  String? _verId;
+  int? _resendToken;
+  PhoneAuthCredential? _autoCred;
+
+  Map<String, dynamic> _localJson() => {
+    'lang': lang,
+    'langChosen': langChosen,
+    'role': role?.name,
+    'buyerId': buyerId,
+    'sellerId': sellerId,
+    'adminIn': adminIn,
+    'guideSeen': guideSeen.toList(),
+    'termsOk': termsOk,
+    'cart': cart.map((e) => e.toJson()).toList(),
+  };
+
+  Future<void> _loadLive() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_liveKey);
+      if (raw != null) {
+        final j = jsonDecode(raw) as Map<String, dynamic>;
+        lang = j['lang'] ?? 'mm';
+        langChosen = j['langChosen'] ?? false;
+        role = j['role'] == null ? null : Role.values.byName(j['role']);
+        buyerId = j['buyerId'];
+        sellerId = j['sellerId'];
+        adminIn = j['adminIn'] ?? false;
+        guideSeen.addAll(List<String>.from(j['guideSeen'] ?? []));
+        termsOk.addAll(Map<String, int>.from(j['termsOk'] ?? {}));
+        cart = [for (final e in (j['cart'] as List? ?? [])) CartLine.fromJson(Map<String, dynamic>.from(e))];
+      }
+    } catch (_) {}
+    User? u;
+    try {
+      u = await Cloud.auth.authStateChanges().first.timeout(const Duration(seconds: 5));
+    } catch (_) {
+      u = Cloud.auth.currentUser;
+    }
+    // Saved sign-in must match the Firebase user, else start signed out.
+    if (u == null || buyerId != u.uid) buyerId = null;
+    if (u == null || sellerId != u.uid) sellerId = null;
+    if (u == null || !_isAdmin(u)) adminIn = false;
+    if (buyerId != null) {
+      try {
+        final d = await Cloud.db.collection('buyers').doc(buyerId).get();
+        if (d.exists) buyers = [Buyer.fromJson(d.data()!)];
+      } catch (_) {}
+    }
+    _subscribe();
+  }
+
+  bool _isAdmin(User u) => u.email?.toLowerCase() == adminEmail && u.emailVerified;
+
+  /// Listens to what this user may read. Public: shops, products, app settings.
+  void _subscribe() {
+    _sync?.stop();
+    final sync = _sync = Sync(_onData);
+    final db = Cloud.db;
+    sync.listen('sellers', db.collection('sellers'));
+    sync.listen('products', db.collection('products'));
+    sync.listenDoc('settings', 'app');
+    final uid = Cloud.user?.uid;
+    if (uid == null) return;
+    if (adminIn) {
+      sync.listen('orders', db.collection('orders'));
+      sync.listen('reports', db.collection('reports'));
+      sync.listen('invoices', db.collection('invoices'));
+      sync.listen('sellerPrivate', db.collection('sellerPrivate'));
+      sync.listen('buyers', db.collection('buyers'));
+      sync.listenDoc('settings', 'admin');
+    } else if (role == Role.seller && sellerId == uid) {
+      sync.listen('orders', db.collection('orders').where('sellerId', isEqualTo: uid));
+      sync.listen('invoices', db.collection('invoices').where('sellerId', isEqualTo: uid));
+      sync.listenDoc('sellerPrivate', uid);
+    } else if (role == Role.buyer && buyerId == uid) {
+      sync.listen('orders', db.collection('orders').where('buyerId', isEqualTo: uid));
+      sync.listenDoc('buyers', uid);
+    }
+  }
+
+  List<T> _parse<T>(Map<String, Map<String, dynamic>> docs, T Function(Map<String, dynamic>) f) {
+    final out = <T>[];
+    for (final d in docs.values) {
+      try {
+        out.add(f(d));
+      } catch (e) {
+        debugPrint('bad doc: $e');
+      }
+    }
+    return out;
+  }
+
+  void _applyPrivDocs() {
+    for (final s in sellers) {
+      s.docs = Map<String, String?>.from(_privDocs[s.id] ?? {});
+    }
+  }
+
+  void _onData(String coll, Map<String, Map<String, dynamic>> docs) {
+    switch (coll) {
+      case 'sellers':
+        sellers = _parse(docs, Seller.fromJson);
+        _applyPrivDocs();
+      case 'sellerPrivate':
+        if (adminIn) _privDocs = {};
+        for (final e in docs.entries) {
+          _privDocs[e.key] = Map<String, String?>.from(e.value['docs'] ?? {});
+        }
+        _applyPrivDocs();
+      case 'products':
+        products = _parse(docs, Product.fromJson)..sort((a, b) => b.listed.compareTo(a.listed));
+      case 'orders':
+        orders = _parse(docs, Order.fromJson)..sort((a, b) => b.created.compareTo(a.created));
+      case 'reports':
+        reports = _parse(docs, Report.fromJson)..sort((a, b) => b.date.compareTo(a.date));
+      case 'invoices':
+        invoices = _parse(docs, Invoice.fromJson);
+      case 'buyers':
+        if (adminIn) {
+          buyers = _parse(docs, Buyer.fromJson);
+        } else if (docs.isNotEmpty) {
+          buyers = _parse(docs, Buyer.fromJson);
+        }
+      case 'settings':
+        final a = docs['app'];
+        if (a != null) {
+          feesOn = a['feesOn'] ?? false;
+          extraCities = List<String>.from(a['extraCities'] ?? []);
+        }
+        final m = docs['admin'];
+        if (m != null) {
+          closedMonths = List<String>.from(m['closedMonths'] ?? []);
+          deletedThisMonth = Map<String, int>.from(m['deletedThisMonth'] ?? {});
+          adminChecks = (m['adminChecks'] as Map? ?? {}).map((k, v) => MapEntry(k as String, Map<String, bool>.from(v as Map)));
+        }
+    }
+    notifyListeners();
+    _push(); // sets the baseline; writes nothing unless this device changed something
+  }
+
+  Map<String, dynamic> _pubSeller(Seller s) => s.toJson()
+    ..remove('password')
+    ..remove('docs');
+
+  /// Everything this device holds, by collection. Firestore rules decide what may really be written.
+  void _push() {
+    final sync = _sync;
+    final uid = Cloud.user?.uid;
+    if (sync == null || uid == null) return;
+    sync.push({
+      'sellers': {for (final s in sellers) s.id: _pubSeller(s)},
+      'sellerPrivate': {
+        for (final s in sellers)
+          if ((adminIn || s.id == uid) && s.docs.isNotEmpty) s.id: {'docs': s.docs},
+      },
+      'products': {for (final p in products) p.id: p.toJson()},
+      'orders': {for (final o in orders) o.id: o.toJson()},
+      'buyers': {for (final b in buyers) b.id: b.toJson()..remove('password')},
+      'reports': {for (final r in reports) r.id: r.toJson()},
+      'invoices': {for (final i in invoices) '${i.sellerId}_${i.month}': i.toJson()},
+      'settings': {
+        'app': {'feesOn': feesOn, 'extraCities': extraCities},
+        if (adminIn) 'admin': {'closedMonths': closedMonths, 'deletedThisMonth': deletedThisMonth, 'adminChecks': adminChecks},
+      },
+    });
+  }
+
+  static Msg _authMsg(Object e) {
+    final code = e is FirebaseAuthException ? e.code : '';
+    return switch (code) {
+      'invalid-credential' || 'wrong-password' || 'invalid-login-credentials' => _badPw,
+      'user-not-found' => _noAccount,
+      'invalid-verification-code' || 'invalid-verification-id' || 'session-expired' => _badCode,
+      'email-already-in-use' => const Msg('ဤ email ဖြင့် အကောင့်ရှိပြီး။ "ဝင်ရန်" ကို နှိပ်ပါ။', 'This email already has an account. Tap "Log in".'),
+      'weak-password' => const Msg('စကားဝှက် ပိုခိုင်မာအောင် ထားပါ', 'Please use a stronger password'),
+      'invalid-email' => const Msg('Email မှန်ကန်စွာ ထည့်ပါ', 'Enter a valid email'),
+      'invalid-phone-number' => const Msg('ဖုန်းနံပါတ် မှားနေသည်', 'That phone number is not valid'),
+      'too-many-requests' => const Msg('ကြိုးစားမှု များလွန်း၍ ခဏစောင့်ပြီး ပြန်စမ်းပါ', 'Too many tries. Please wait a while and try again.'),
+      'network-request-failed' => const Msg('အင်တာနက် မရပါ', 'No internet connection'),
+      'quota-exceeded' => const Msg('ယနေ့ SMS အရေအတွက် ပြည့်သွားပြီ', 'SMS limit reached for today. Try email instead.'),
+      _ => Msg('မအောင်မြင်ပါ ($code)', 'Something went wrong (${code.isEmpty ? e : code})'),
+    };
+  }
+
+  /// Sends a real SMS code (Firebase phone sign-in).
+  Future<Msg?> sendSmsCode(String phone) async {
+    final done = Completer<Msg?>();
+    _autoCred = null;
+    try {
+      await Cloud.auth.verifyPhoneNumber(
+        phoneNumber: Cloud.e164(normPhone(phone)),
+        forceResendingToken: _resendToken,
+        timeout: const Duration(seconds: 60),
+        verificationCompleted: (cred) {
+          _autoCred = cred;
+          if (!done.isCompleted) done.complete(null);
+        },
+        verificationFailed: (e) {
+          if (!done.isCompleted) done.complete(_authMsg(e));
+        },
+        codeSent: (id, token) {
+          _verId = id;
+          _resendToken = token;
+          if (!done.isCompleted) done.complete(null);
+        },
+        codeAutoRetrievalTimeout: (id) => _verId = id,
+      );
+    } catch (e) {
+      if (!done.isCompleted) done.complete(_authMsg(e));
+    }
+    return done.future;
+  }
+
+  /// Real log in / sign up. Phone needs [sendSmsCode] first; email uses the password.
+  Future<Msg?> liveAuth({
+    required bool asSeller,
+    required bool signUp,
+    required bool byPhone,
+    required String id,
+    String name = '',
+    String owner = '',
+    String password = '',
+    String code = '',
+  }) async {
+    try {
+      UserCredential uc;
+      if (byPhone) {
+        final typed = asciiDigits(code.trim());
+        if (typed.isEmpty && _autoCred == null) return _badCode;
+        if (typed.isNotEmpty && _verId == null) return const Msg('"SMS ကုဒ် ပို့မည်" ကို အရင်နှိပ်ပါ', 'Tap "Send SMS code" first');
+        final cred = typed.isEmpty ? _autoCred! : PhoneAuthProvider.credential(verificationId: _verId!, smsCode: typed);
+        uc = await Cloud.auth.signInWithCredential(cred);
+      } else {
+        final email = id.trim().toLowerCase();
+        if (signUp) {
+          try {
+            uc = await Cloud.auth.createUserWithEmailAndPassword(email: email, password: password);
+          } on FirebaseAuthException catch (e) {
+            // Same person opening their second account type (buyer + seller) with one email.
+            if (e.code != 'email-already-in-use') rethrow;
+            uc = await Cloud.auth.signInWithEmailAndPassword(email: email, password: password);
+          }
+        } else {
+          uc = await Cloud.auth.signInWithEmailAndPassword(email: email, password: password);
+        }
+      }
+      final uid = uc.user!.uid;
+      final ref = Cloud.db.collection(asSeller ? 'sellers' : 'buyers').doc(uid);
+      final snap = await ref.get();
+      final phone = byPhone ? prettyPhone(id) : '';
+      final email = byPhone ? '' : id.trim().toLowerCase();
+      if (asSeller) {
+        Seller? s = snap.exists ? Seller.fromJson(snap.data()!) : null;
+        if (s == null || s.status == SellerStatus.deleted) {
+          if (!signUp) {
+            await Cloud.auth.signOut();
+            return _noAccount;
+          }
+          s = Seller(
+            id: uid,
+            name: name.trim(),
+            owner: owner.trim().isEmpty ? name.trim() : owner.trim(),
+            phone: phone,
+            email: email,
+            joined: month,
+            applied: today,
+            colour: 0xFF0E7A43,
+          );
+          await ref.set(_pubSeller(s));
+          termsOk['seller:$uid'] = termsVersion;
+        }
+        sellers = [...sellers.where((x) => x.id != uid), s];
+        sellerId = uid;
+        role = Role.seller;
+      } else {
+        Buyer? b = snap.exists ? Buyer.fromJson(snap.data()!) : null;
+        if (b == null) {
+          if (!signUp) {
+            await Cloud.auth.signOut();
+            return _noAccount;
+          }
+          b = Buyer(id: uid, name: name.trim(), phone: phone, email: email);
+          await ref.set(b.toJson()..remove('password'));
+          termsOk['buyer:$uid'] = termsVersion;
+        }
+        buyers = [b];
+        buyerId = uid;
+        role = Role.buyer;
+      }
+      adminIn = false;
+      _subscribe();
+      notifyListeners();
+      _save();
+      return null;
+    } catch (e) {
+      return _authMsg(e);
+    }
+  }
+
+  Future<Msg?> resetPassword(String email) async {
+    try {
+      await Cloud.auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
+      return null;
+    } catch (e) {
+      return _authMsg(e);
+    }
+  }
+
+  /// Admin: only the verified [adminEmail]. [create] makes the account the first time.
+  Future<Msg?> adminSignIn(String email, String password, {bool create = false}) async {
+    if (email.trim().toLowerCase() != adminEmail) {
+      return const Msg('ဤ email သည် အက်ဒမင် မဟုတ်ပါ', 'This email is not the admin');
+    }
+    try {
+      final e = email.trim().toLowerCase();
+      final uc = create
+          ? await Cloud.auth.createUserWithEmailAndPassword(email: e, password: password)
+          : await Cloud.auth.signInWithEmailAndPassword(email: e, password: password);
+      await uc.user!.reload();
+      final u = Cloud.auth.currentUser!;
+      if (!u.emailVerified) {
+        await u.sendEmailVerification();
+        await Cloud.auth.signOut();
+        return const Msg(
+          'အတည်ပြု link ကို email သို့ ပို့ပြီး။ Link ကိုဖွင့်ပြီး ပြန်ဝင်ပါ။',
+          'We sent a verification link to your email. Open it, then log in again.',
+        );
+      }
+      adminIn = true;
+      role = Role.admin;
+      _subscribe();
+      notifyListeners();
+      _save();
+      return null;
+    } catch (e) {
+      return _authMsg(e);
+    }
+  }
+
+  /// Signs out after pending writes reach the server. Buyer account deletion also removes the login,
+  /// unless the same login still has a seller shop.
+  Future<void> _liveLeave({bool deleteUser = false}) async {
+    try {
+      await Cloud.db.waitForPendingWrites().timeout(const Duration(seconds: 10));
+    } catch (_) {}
+    final u = Cloud.auth.currentUser;
+    if (deleteUser && u != null) {
+      try {
+        final shop = await Cloud.db.collection('sellers').doc(u.uid).get();
+        final keep = shop.exists && shop.data()?['status'] != 'deleted';
+        if (!keep) await u.delete();
+      } catch (e) {
+        debugPrint('delete user: $e');
+      }
+    }
+    _sync?.stop();
+    _sync = null;
+    try {
+      await Cloud.auth.signOut();
+    } catch (_) {}
+    buyerId = null;
+    sellerId = null;
+    adminIn = false;
+    orders = [];
+    buyers = [];
+    reports = [];
+    invoices = [];
+    _privDocs = {};
+    _applyPrivDocs();
+    _subscribe();
+    notifyListeners();
+    _save();
+  }
 }
 
-/// Gives every widget access to the app state and rebuilds on change.
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
   static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;

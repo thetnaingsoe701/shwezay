@@ -153,24 +153,25 @@ class Welcome extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: () => s.chooseRole(Role.admin),
                 icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
-                label: Text(context.t('အက်ဒမင် (demo)', 'Admin (demo)')),
+                label: Text(s.live ? context.t('အက်ဒမင်', 'Admin') : context.t('အက်ဒမင် (demo)', 'Admin (demo)')),
               ),
             ),
-            Center(
-              child: TextButton(
-                onPressed: () async {
-                  if (await confirm(
-                    context,
-                    title: context.t('Demo ကို အစမှ ပြန်စမည်လား', 'Reset the demo?'),
-                    body: context.t('စမ်းထားသည်များ ပျက်ပြီး sample data ပြန်ထည့်ပါမည်။', 'Your test changes are cleared and the sample data comes back.'),
-                    ok: context.t('ပြန်စမည်', 'Reset'),
-                  )) {
-                    s.resetDemo();
-                  }
-                },
-                child: Text(context.t('Demo ပြန်စရန်', 'Reset demo'), style: const TextStyle(color: Brand.muted)),
+            if (!s.live)
+              Center(
+                child: TextButton(
+                  onPressed: () async {
+                    if (await confirm(
+                      context,
+                      title: context.t('Demo ကို အစမှ ပြန်စမည်လား', 'Reset the demo?'),
+                      body: context.t('စမ်းထားသည်များ ပျက်ပြီး sample data ပြန်ထည့်ပါမည်။', 'Your test changes are cleared and the sample data comes back.'),
+                      ok: context.t('ပြန်စမည်', 'Reset'),
+                    )) {
+                      s.resetDemo();
+                    }
+                  },
+                  child: Text(context.t('Demo ပြန်စရန်', 'Reset demo'), style: const TextStyle(color: Brand.muted)),
+                ),
               ),
-            ),
           ],
         ),
       ),

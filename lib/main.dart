@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'data/cloud.dart';
 import 'data/models.dart';
 import 'screens/admin/admin_shell.dart';
 import 'screens/buyer/buyer_shell.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   if (!kIsWeb) {
     try {
       await Firebase.initializeApp();
+      Cloud.enabled = true;
     } catch (e) {
       debugPrint('Firebase not ready: $e');
     }

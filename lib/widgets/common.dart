@@ -55,7 +55,7 @@ Future<bool> confirm(BuildContext context, {required String title, String body =
 /// Picks a photo, scaled down, as base64. Null if cancelled.
 Future<String?> pickPhoto(BuildContext context) async {
   try {
-    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1080, maxHeight: 1080, imageQuality: 72);
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900, imageQuality: 65);
     if (f == null) return null;
     return base64Encode(await f.readAsBytes());
   } catch (_) {

@@ -1,0 +1,90 @@
+rules_version = '2';
+// Zaeelink security rules. Paste into Firebase > Firestore Database > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'thetnaingsoe701@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function approvedSeller() {
+      return exists(/databases/$(database)/documents/sellers/$(uid()))
+        && get(/databases/$(database)/documents/sellers/$(uid())).data.status == 'approved';
+    }
+
+    // Shops: everyone can read. The owner edits their own shop but can't approve
+    // themselves or change ratings. Buyers may update only rating + review count.
+    match /sellers/{sid} {
+      allow read: if true;
+      allow create: if signedIn() && sid == uid() && request.resource.data.status == 'draft';
+      allow update: if isAdmin()
+        || (signedIn() && sid == uid()
+            && !changed().hasAny(['rating', 'reviews', 'listingsPaused', 'id'])
+            && (request.resource.data.status == resource.data.status
+                || (request.resource.data.status == 'pending' && resource.data.status in ['draft', 'rejected'])
+                || request.resource.data.status == 'deleted'))
+        || (signedIn() && changed().hasOnly(['rating', 'reviews']));
+      allow delete: if isAdmin();
+    }
+
+    // NRC + selfie photos: only the shop owner and admin.
+    match /sellerPrivate/{sid} {
+      allow read, write: if isAdmin() || (signedIn() && sid == uid());
+    }
+
+    // Products: everyone can read. Approved sellers manage their own.
+    // Any signed-in buyer may change only the stock (placing or cancelling an order).
+    match /products/{pid} {
+      allow read: if true;
+      allow create: if isAdmin() || (signedIn() && request.resource.data.sellerId == uid() && approvedSeller());
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.sellerId == uid() && request.resource.data.sellerId == uid())
+        || (signedIn() && changed().hasOnly(['stock']));
+      allow delete: if isAdmin() || (signedIn() && resource.data.sellerId == uid());
+    }
+
+    // Orders: only the buyer, the seller of that order, and admin.
+    match /orders/{oid} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.buyerId == uid() || resource.data.sellerId == uid()));
+      allow create: if signedIn() && request.resource.data.buyerId == uid();
+      allow update: if isAdmin()
+        || (signedIn() && (resource.data.buyerId == uid() || resource.data.sellerId == uid())
+            && request.resource.data.buyerId == resource.data.buyerId
+            && request.resource.data.sellerId == resource.data.sellerId);
+      allow delete: if isAdmin();
+    }
+
+    // Buyer profiles: only the buyer and admin.
+    match /buyers/{bid} {
+      allow read: if isAdmin() || (signedIn() && bid == uid());
+      allow write: if signedIn() && bid == uid();
+      allow delete: if isAdmin() || (signedIn() && bid == uid());
+    }
+
+    // Reports: anyone signed in can send one; only admin reads them.
+    match /reports/{rid} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Fee invoices (used only when the listing fee is turned on).
+    match /invoices/{iid} {
+      allow read: if isAdmin() || (signedIn() && resource.data.sellerId == uid());
+      allow write: if isAdmin();
+    }
+
+    // App settings: everyone reads; sellers may add a city name; admin changes the rest.
+    match /settings/app {
+      allow read: if true;
+      allow create: if signedIn();
+      allow update: if isAdmin() || (signedIn() && changed().hasOnly(['extraCities']));
+    }
+    match /settings/admin {
+      allow read, write: if isAdmin();
+    }
+  }
+}

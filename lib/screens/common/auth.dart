@@ -20,6 +20,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool byPhone = true;
   bool codeSent = false;
   bool agreed = false;
+  bool busy = false;
   final name = TextEditingController();
   final owner = TextEditingController();
   final phone = TextEditingController();
@@ -27,7 +28,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final password = TextEditingController();
   final code = TextEditingController();
 
-  bool get needCode => byPhone || signUp;
+  bool get live => AppScope.read(context).live;
+  // Real app: phone uses an SMS code; email uses only the password.
+  bool get needCode => byPhone || (signUp && !live);
 
   @override
   void initState() {
@@ -44,7 +47,9 @@ class _AuthScreenState extends State<AuthScreen> {
     if (signUp && name.text.trim().isEmpty) {
       return widget.asSeller ? const Msg('ဆိုင်အမည် ထည့်ပါ', 'Enter your shop name') : const Msg('အမည် ထည့်ပါ', 'Enter your name');
     }
-    if (byPhone && !validPhone(phone.text)) return const Msg('09 ဖြင့်စသော ဖုန်းနံပါတ် ထည့်ပါ', 'Enter a phone number starting with 09');
+    if (byPhone && !validPhone(phone.text)) {
+      return const Msg('09 (သို့) + ဖြင့်စသော ဖုန်းနံပါတ် ထည့်ပါ', 'Enter a phone number starting with 09 (or + for other countries)');
+    }
     if (!byPhone) {
       if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email.text.trim())) return const Msg('Email မှန်ကန်စွာ ထည့်ပါ', 'Enter a valid email');
       if (password.text.length < 6) return const Msg('စကားဝှက် အနည်းဆုံး ၆ လုံး', 'Password needs 6+ characters');
@@ -52,8 +57,18 @@ class _AuthScreenState extends State<AuthScreen> {
     return null;
   }
 
-  void _sendCode() {
+  Future<void> _sendCode() async {
     if (!okOr(context, _check())) return;
+    if (live) {
+      setState(() => busy = true);
+      final m = await AppScope.read(context).sendSmsCode(phone.text);
+      if (!mounted) return;
+      setState(() => busy = false);
+      if (!okOr(context, m)) return;
+      setState(() => codeSent = true);
+      toast(context, context.t('SMS ကုဒ် ပို့ပြီး', 'SMS code sent'));
+      return;
+    }
     setState(() => codeSent = true);
     toast(
       context,
@@ -63,7 +78,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final s = AppScope.read(context);
     if (!okOr(context, _check())) return;
     if (signUp && !agreed) {
@@ -71,6 +86,23 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     final id = byPhone ? phone.text : email.text;
+    if (live) {
+      setState(() => busy = true);
+      final m = await s.liveAuth(
+        asSeller: widget.asSeller,
+        signUp: signUp,
+        byPhone: byPhone,
+        id: id,
+        name: name.text,
+        owner: owner.text,
+        password: password.text,
+        code: code.text,
+      );
+      if (!mounted) return;
+      setState(() => busy = false);
+      if (okOr(context, m)) toast(context, signUp ? context.t('အကောင့်ဖွင့်ပြီး', 'Account created') : context.t('ဝင်ပြီး', 'Logged in'));
+      return;
+    }
     final m = signUp
         ? s.signUp(asSeller: widget.asSeller, byPhone: byPhone, id: id, name: name.text, owner: owner.text, password: password.text, code: code.text)
         : s.logIn(asSeller: widget.asSeller, byPhone: byPhone, id: id, password: password.text, code: code.text);
@@ -124,14 +156,19 @@ class _AuthScreenState extends State<AuthScreen> {
                 if (signUp) Field(seller ? context.t('ဆိုင်အမည်', 'Shop name') : context.t('အမည်', 'Your name'), name),
                 if (signUp && seller) Field(context.t('ပိုင်ရှင်အမည် (မှတ်ပုံတင်အတိုင်း)', 'Owner name (as on NRC)'), owner),
                 if (byPhone)
-                  Field(context.t('ဖုန်းနံပါတ်', 'Phone number'), phone, keyboard: TextInputType.phone, hint: '09xxxxxxxxx')
+                  Field(
+                    context.t('ဖုန်းနံပါတ် (နိုင်ငံခြား +65...)', 'Phone number (other countries: +65...)'),
+                    phone,
+                    keyboard: TextInputType.phone,
+                    hint: '09xxxxxxxxx',
+                  )
                 else ...[
                   Field('Email', email, keyboard: TextInputType.emailAddress),
                   Field(context.t('စကားဝှက် (အနည်းဆုံး ၆ လုံး)', 'Password (6+ characters)'), password, obscure: true),
                 ],
                 if (needCode && codeSent)
                   Field(
-                    '${byPhone ? context.t('SMS ကုဒ်', 'SMS code') : context.t('Email အတည်ပြုကုဒ်', 'Email code')} (demo: 123456)',
+                    '${byPhone ? context.t('SMS ကုဒ်', 'SMS code') : context.t('Email အတည်ပြုကုဒ်', 'Email code')}${s.live ? '' : ' (demo: 123456)'}',
                     code,
                     keyboard: TextInputType.number,
                     maxLength: 6,
@@ -151,27 +188,48 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                 const SizedBox(height: 8),
-                if (needCode && !codeSent)
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (needCode && !codeSent)
                   FilledButton(
                     onPressed: _sendCode,
                     child: Text(byPhone ? context.t('SMS ကုဒ် ပို့မည်', 'Send SMS code') : context.t('အတည်ပြုကုဒ် ပို့မည်', 'Send verification code')),
                   )
                 else
                   FilledButton(onPressed: _submit, child: Text(signUp ? context.t('အကောင့်ဖွင့်မည်', 'Create account') : context.t('ဝင်မည်', 'Log in'))),
+                if (needCode && codeSent && byPhone && s.live && !busy)
+                  TextButton(onPressed: _sendCode, child: Text(context.t('ကုဒ် ပြန်ပို့ရန်', 'Send the code again'))),
                 if (!signUp && !byPhone)
                   TextButton(
-                    onPressed: () => toast(
-                      context,
-                      context.t('စကားဝှက် ပြန်သတ်မှတ်ရန် link ကို email သို့ ပို့ပြီး (demo)', 'Password reset link sent to your email (demo)'),
-                    ),
+                    onPressed: () async {
+                      if (!s.live) {
+                        toast(
+                          context,
+                          context.t('စကားဝှက် ပြန်သတ်မှတ်ရန် link ကို email သို့ ပို့ပြီး (demo)', 'Password reset link sent to your email (demo)'),
+                        );
+                        return;
+                      }
+                      if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email.text.trim())) {
+                        toast(context, context.t('Email အရင်ထည့်ပါ', 'Enter your email first'));
+                        return;
+                      }
+                      final m = await s.resetPassword(email.text);
+                      if (context.mounted && okOr(context, m)) {
+                        toast(context, context.t('စကားဝှက် ပြန်သတ်မှတ်ရန် link ကို email သို့ ပို့ပြီး', 'Password reset link sent to your email'));
+                      }
+                    },
                     child: Text(context.t('စကားဝှက် မေ့နေပါသလား', 'Forgot password?')),
                   ),
                 const SizedBox(height: 18),
-                Banner2(
-                  'Demo: ${seller ? '09 777 111 222 · hla@example.com' : '09 450 123 456 · aung@example.com'} · ${context.t('စကားဝှက်', 'password')} demo123 · ${context.t('ကုဒ်', 'code')} 123456',
-                  tone: Tone.warn,
-                  icon: Icons.science_outlined,
-                ),
+                if (!s.live)
+                  Banner2(
+                    'Demo: ${seller ? '09 777 111 222 · hla@example.com' : '09 450 123 456 · aung@example.com'} · ${context.t('စကားဝှက်', 'password')} demo123 · ${context.t('ကုဒ်', 'code')} 123456',
+                    tone: Tone.warn,
+                    icon: Icons.science_outlined,
+                  ),
                 if (!seller)
                   TextButton(
                     onPressed: () => s.chooseRole(Role.seller),
@@ -186,8 +244,29 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-class AdminLogin extends StatelessWidget {
+class AdminLogin extends StatefulWidget {
   const AdminLogin({super.key});
+  @override
+  State<AdminLogin> createState() => _AdminLoginState();
+}
+
+class _AdminLoginState extends State<AdminLogin> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  bool busy = false;
+
+  Future<void> _go({bool create = false}) async {
+    if (password.text.length < 6) {
+      toast(context, context.t('စကားဝှက် အနည်းဆုံး ၆ လုံး', 'Password needs 6+ characters'));
+      return;
+    }
+    setState(() => busy = true);
+    final m = await AppScope.read(context).adminSignIn(email.text, password.text, create: create);
+    if (!mounted) return;
+    setState(() => busy = false);
+    okOr(context, m);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
@@ -200,20 +279,37 @@ class AdminLogin extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Banner2(
-            context.t(
-              'အစစ်အမှန် app တွင် အက်ဒမင် သည် သီးခြား web panel ဖြစ်ပြီး staff အကောင့်ဖြင့်သာ ဝင်ရပါမည်။ ဤ demo တွင် တိုက်ရိုက်ဝင်နိုင်ပါသည်။',
-              'In the real app, admin is a separate web panel for staff accounts only. In this demo you can go straight in.',
+          if (!s.live) ...[
+            Banner2(
+              context.t(
+                'အစစ်အမှန် app တွင် အက်ဒမင် email ဖြင့်သာ ဝင်ရပါမည်။ ဤ demo တွင် တိုက်ရိုက်ဝင်နိုင်ပါသည်။',
+                'In the real app, only the admin email can log in. In this demo you can go straight in.',
+              ),
+              tone: Tone.info,
             ),
-            tone: Tone.info,
-          ),
-          FilledButton.icon(
-            onPressed: s.adminLogIn,
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            label: Text(context.t('အက်ဒမင် အဖြစ် ဝင်မည် (demo)', 'Enter as admin (demo)')),
-          ),
-          const SizedBox(height: 8),
-          const Text('', style: TextStyle(color: Brand.muted)),
+            FilledButton.icon(
+              onPressed: s.adminLogIn,
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              label: Text(context.t('အက်ဒမင် အဖြစ် ဝင်မည် (demo)', 'Enter as admin (demo)')),
+            ),
+          ] else ...[
+            Field('Email', email, keyboard: TextInputType.emailAddress),
+            Field(context.t('စကားဝှက်', 'Password'), password, obscure: true),
+            if (busy)
+              const Center(child: CircularProgressIndicator())
+            else ...[
+              FilledButton(onPressed: _go, child: Text(context.t('ဝင်မည်', 'Log in'))),
+              TextButton(
+                onPressed: () => _go(create: true),
+                child: Text(context.t('ပထမဆုံးအကြိမ်လား။ အက်ဒမင် အကောင့် ဖွင့်ရန်', 'First time? Create the admin account')),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              context.t('ပထမဆုံးအကြိမ်တွင် email အတည်ပြု link ပို့ပါမည်။', 'The first time, we send a link to verify your email.'),
+              style: const TextStyle(color: Brand.muted),
+            ),
+          ],
         ],
       ),
     );

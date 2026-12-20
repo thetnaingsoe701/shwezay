@@ -38,7 +38,8 @@ String normPhone(String x) {
   return v;
 }
 
-bool validPhone(String x) => RegExp(r'^09\d{7,9}$').hasMatch(normPhone(x));
+/// Myanmar 09... numbers, or any international number written with + (e.g. +65 for Singapore testers).
+bool validPhone(String x) => RegExp(r'^09\d{7,9}$').hasMatch(normPhone(x)) || RegExp(r'^\+\d{8,15}$').hasMatch(normPhone(x));
 
 String prettyPhone(String x) {
   final v = normPhone(x);

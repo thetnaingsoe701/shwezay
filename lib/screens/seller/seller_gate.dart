@@ -227,7 +227,7 @@ class ReviewPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           if (rejected) FilledButton(onPressed: st.reapply, child: Text(context.t('ပြင်ပြီး ပြန်ပို့မည်', 'Fix and send again'))),
-          if (!rejected)
+          if (!rejected && !st.live)
             Banner2(context.t('Demo: Welcome → အက်ဒမင် (demo) တွင် အတည်ပြုကြည့်ပါ။', 'Demo: approve it from Welcome → Admin (demo).'), tone: Tone.warn),
           TextButton(onPressed: () => st.chooseRole(null), child: Text(context.t('ပင်မ စာမျက်နှာ', 'Back to start'))),
           TextButton(onPressed: st.logOut, child: Text(context.t('ထွက်မည်', 'Log out'))),
