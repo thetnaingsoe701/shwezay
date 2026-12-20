@@ -91,6 +91,23 @@ class _DeliveryTabState extends State<DeliveryTab> {
       ),
     );
     if (pick != '\u0000type' || !mounted) return pick;
+    final name = await typeCity();
+    if (name == null) return null;
+    if (taken.contains(name)) {
+      if (mounted) toast(context, context.t('ဤမြို့ ထည့်ပြီးသား', 'That city is already listed'));
+      return null;
+    }
+    return name;
+  }
+
+  void setShopCity(String c) {
+    d.city = c;
+    d.localCities.remove(c);
+    d.rates.removeWhere((r) => r.city == c);
+  }
+
+  /// Asks for a city name not in the list and adds it to the shared list.
+  Future<String?> typeCity() async {
     final ctl = TextEditingController();
     final typed = await showDialog<String>(
       context: context,
@@ -107,13 +124,8 @@ class _DeliveryTabState extends State<DeliveryTab> {
         ],
       ),
     );
-    if (typed == null || typed.trim().length < 2) return null;
-    final name = st.addCity(typed);
-    if (taken.contains(name)) {
-      if (mounted) toast(context, context.t('ဤမြို့ ထည့်ပြီးသား', 'That city is already listed'));
-      return null;
-    }
-    return name;
+    if (typed == null || typed.trim().length < 2 || !mounted) return null;
+    return AppScope.read(context).addCity(typed);
   }
 
   Future<void> deleteRate(CityRate r) async {
@@ -179,12 +191,27 @@ class _DeliveryTabState extends State<DeliveryTab> {
                     key: ValueKey('city$_v${all.length}'),
                     initialValue: all.contains(d.city) ? d.city : 'Yangon',
                     decoration: InputDecoration(labelText: context.t('ဆိုင်ရှိရာမြို့', 'Your shop\'s city')),
-                    items: [for (final c in all) DropdownMenuItem(value: c, child: Text(context.city(c)))],
-                    onChanged: (v) => up(() {
-                      d.city = v!;
-                      d.localCities.remove(v);
-                      d.rates.removeWhere((r) => r.city == v);
-                    }),
+                    items: [
+                      DropdownMenuItem(
+                        value: '\u0000type',
+                        child: Text(
+                          context.t('အခြားမြို့ (ရိုက်ထည့်ရန်)', 'Other city (type it)'),
+                          style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      for (final c in all) DropdownMenuItem(value: c, child: Text(context.city(c))),
+                    ],
+                    onChanged: (v) async {
+                      if (v == '\u0000type') {
+                        final c = await typeCity();
+                        up(() {
+                          if (c != null) setShopCity(c);
+                          _v++; // reset the dropdown
+                        });
+                      } else {
+                        up(() => setShopCity(v!));
+                      }
+                    },
                   ),
                   const SizedBox(height: 10),
                   Text(
