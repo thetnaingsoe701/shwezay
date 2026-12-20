@@ -155,8 +155,8 @@ class _ApplyPageState extends State<ApplyPage> {
             agree,
             (v) => setState(() => agree = v),
             context.t(
-              'ရောင်းသူ စည်းကမ်းချက်များကို သဘောတူသည် (ပစ္စည်းတစ်ခု 100 ကျပ် လကုန် ငွေတောင်းခံလွှာ၊ တားမြစ်ပစ္စည်း မရောင်း၊ ပြန်အမ်းငွေ စည်းကမ်း၊ ဝယ်သူ အချက်အလက် ကာကွယ်ရန်)။',
-              'I agree to the Seller terms (100 MMK per listed product by monthly invoice, no banned items, refund rules, protecting buyer data).',
+              'ရောင်းသူ စည်းကမ်းချက်များကို သဘောတူသည် (တားမြစ်ပစ္စည်း မရောင်း၊ ပြန်အမ်းငွေ စည်းကမ်း၊ ဝယ်သူ အချက်အလက် ကာကွယ်ရန်)။',
+              'I agree to the Seller terms (no banned items, refund rules, protecting buyer data).',
             ),
           ),
           Align(

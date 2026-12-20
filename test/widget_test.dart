@@ -120,6 +120,19 @@ void main() {
     expect(o.txn, '123999');
   });
 
+  test('selling is free until admin turns the fee on', () async {
+    final s = await fresh();
+    expect(s.feesOn, isFalse);
+    final n = s.invoices.length;
+    s.closeMonth();
+    expect(s.invoices.length, n); // no new invoices while free
+    s.setFeesOn(true);
+    s.closeMonth();
+    expect(s.feesOn, isTrue);
+    s.setFeesOn(false);
+    expect(s.sellers.any((x) => x.listingsPaused), isFalse);
+  });
+
   test('banned items are blocked', () async {
     final s = await fresh();
     s.logIn(asSeller: true, byPhone: true, id: '09777111222', code: '123456');

@@ -429,17 +429,10 @@ List<(String, List<String>)> sellerTerms(BuildContext context) => [
   (
     context.t('Zaeelink ကြေး', 'Zaeelink fees'),
     [
+      context.t('လက်ရှိတွင် Zaeelink ၌ ပစ္စည်းတင်ခြင်း နှင့် ရောင်းချခြင်း အခမဲ့ ဖြစ်သည်။', 'Listing and selling on Zaeelink is free for now.'),
       context.t(
-        'တင်ထားသော ပစ္စည်းတစ်ခုလျှင် လစဉ် 100 ကျပ်။ လကုန်တွင် ငွေတောင်းခံလွှာ ကို Viber/SMS ဖြင့် ပို့ပြီး app အပြင်ဘက်တွင် KBZPay/WavePay ဖြင့် ပေးရမည်။ App ထဲတွင် ငွေမယူပါ။',
-        '100 MMK per listed product per month. The invoice is sent by Viber/SMS at month end and paid outside the app by KBZPay/WavePay. No payment inside the app.',
-      ),
-      context.t(
-        'ငွေတောင်းခံလွှာ ကို ၇ ရက်အတွင်း မပေးပါက ပစ္စည်းအသစ် တင်ခွင့် ခေတ္တပိတ်ပါမည်။ ၃၀ ရက်ကျော်ပါက ဆိုင်ကို ဖျောက်ထားနိုင်သည်။',
-        'If an invoice is unpaid after 7 days, new listings are paused. After 30 days the shop may be hidden.',
-      ),
-      context.t(
-        'လကြားတွင် ဖျက်သော ပစ္စည်းအတွက် ထိုလ ကြေးကို ပြန်မအမ်းပါ။ ကြေး ပြောင်းလဲပါက ၃၀ ရက် ကြိုတင် အသိပေးပါမည်။',
-        'Deleting a product mid-month does not refund that month\'s fee. Fee changes are announced 30 days ahead.',
+        'နောက်ပိုင်း ကြေး စတင်ကောက်ပါက အနည်းဆုံး ၃၀ ရက် ကြိုတင် အသိပေးမည် ဖြစ်ပြီး စည်းကမ်းသစ်ကို သဘောတူမှသာ ဆက်ရောင်းနိုင်မည်။ ကြေးကို app ထဲတွင် ဘယ်တော့မှ မပေးရပါ။',
+        'If a fee is added later, sellers will be told at least 30 days ahead and must accept the new terms to keep selling. Fees are never paid inside the app.',
       ),
     ],
   ),
@@ -577,10 +570,7 @@ Future<void> showGuide(BuildContext context, Role role) {
       (
         Icons.add_box_outlined,
         context.t('ပစ္စည်းတင်ပါ', 'List products'),
-        context.t(
-          'Products → ပစ္စည်းအသစ်။ ဓာတ်ပုံ၊ ဈေး၊ size၊ အရောင် ထည့်ပါ။ တစ်ခု 100 ကျပ် (လကုန် ငွေတောင်းခံလွှာ)။',
-          'Products → Add: photos, price, sizes, colours. 100 MMK each (monthly invoice).',
-        ),
+        context.t('Products → ပစ္စည်းအသစ်။ ဓာတ်ပုံ၊ ဈေး၊ size၊ အရောင် ထည့်ပါ။', 'Products → Add: photos, price, sizes, colours.'),
       ),
       (
         Icons.fact_check_outlined,

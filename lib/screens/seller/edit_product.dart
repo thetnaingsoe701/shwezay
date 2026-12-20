@@ -131,7 +131,9 @@ class _EditProductPageState extends State<EditProductPage> {
     toast(
       context,
       existing == null
-          ? context.t('တင်ပြီး။ 100 ကျပ် ကို ဒီလ ငွေတောင်းခံလွှာ ထဲ ထည့်ပြီး', 'Listed. 100 MMK added to this month\'s invoice')
+          ? (st.feesOn
+                ? context.t('တင်ပြီး။ 100 ကျပ် ကို ဒီလ ငွေတောင်းခံလွှာ ထဲ ထည့်ပြီး', 'Listed. 100 MMK added to this month\'s invoice')
+                : context.t('တင်ပြီး', 'Listed'))
           : context.t('သိမ်းပြီး', 'Saved'),
     );
     Navigator.pop(context);
@@ -337,14 +339,14 @@ class _EditProductPageState extends State<EditProductPage> {
             onSelectionChanged: (v) => setState(() => used = v.first),
           ),
           const SizedBox(height: 8),
-          if (existing == null)
+          if (existing == null && st.feesOn)
             Banner2(
               context.t(
                 'Listing ကြေး 100 ကျပ်ကို ${monthName(st.month, true)} ငွေတောင်းခံလွှာ ထဲ ပေါင်းထည့်ပါမည်။ App ထဲတွင် ပေးရန်မလိုပါ။',
                 'A 100 MMK listing fee will be added to your ${monthName(st.month, false)} invoice. Nothing to pay in the app.',
               ),
             )
-          else
+          else if (existing != null)
             Tick(hidden, (v) => setState(() => hidden = v), context.t('ဝယ်သူများထံမှ ဖျောက်ထားမည်', 'Hide from buyers')),
           const SizedBox(height: 8),
           FilledButton(onPressed: _save, child: Text(context.t('သိမ်းမည်', 'Save'))),
@@ -355,7 +357,9 @@ class _EditProductPageState extends State<EditProductPage> {
                 if (await confirm(
                   context,
                   title: context.t('ပစ္စည်းဖျက်မည်လား', 'Delete this product?'),
-                  body: context.t('ဒီလအတွက် 100 ကျပ် ကြေးမလျော့ပါ (နမူနာ စည်းကမ်း)။', 'This month\'s 100 MMK fee stays on the invoice (sample rule).'),
+                  body: st.feesOn
+                      ? context.t('ဒီလအတွက် 100 ကျပ် ကြေးမလျော့ပါ (နမူနာ စည်းကမ်း)။', 'This month\'s 100 MMK fee stays on the invoice (sample rule).')
+                      : context.t('ဤပစ္စည်းကို ဝယ်သူများ မမြင်ရတော့ပါ။', 'Buyers will no longer see this product.'),
                   ok: context.t('ဖျက်မည်', 'Delete'),
                   danger: true,
                 )) {

@@ -246,7 +246,7 @@ class Dashboard extends StatelessWidget {
         children: [
           _SalesCard(shop: s),
           const SizedBox(height: 12),
-          if (s.listingsPaused)
+          if (st.feesOn && s.listingsPaused)
             Banner2(
               context.t(
                 'ငွေတောင်းခံလွှာ မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်။ ပေးပြီးပါက admin ထံ screenshot ပို့ပါ။',
@@ -333,9 +333,9 @@ class MyProducts extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.t('ကျွန်ုပ်၏ ပစ္စည်းများ', 'My products')), actions: const [LangButton()]),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: s.listingsPaused ? Brand.line : Brand.gold,
+        backgroundColor: st.feesOn && s.listingsPaused ? Brand.line : Brand.gold,
         foregroundColor: Brand.ink,
-        onPressed: s.listingsPaused
+        onPressed: st.feesOn && s.listingsPaused
             ? () => toast(context, context.t('ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်', 'New listings are paused'))
             : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProductPage())),
         icon: const Icon(Icons.add),
@@ -345,10 +345,12 @@ class MyProducts extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           Banner2(
-            context.t(
-              'တင်တိုင်း 100 ကျပ်၊ လကုန် ငွေတောင်းခံလွှာ ထဲ ထည့်ပေါင်းသည်။ App ထဲတွင် ပေးရန် မလိုပါ။',
-              '100 MMK per new listing, added to your monthly invoice. Nothing to pay in the app.',
-            ),
+            st.feesOn
+                ? context.t(
+                    'တင်တိုင်း 100 ကျပ်၊ လကုန် ငွေတောင်းခံလွှာ ထဲ ထည့်ပေါင်းသည်။ App ထဲတွင် ပေးရန် မလိုပါ။',
+                    '100 MMK per new listing, added to your monthly invoice. Nothing to pay in the app.',
+                  )
+                : context.t('ပစ္စည်းတင်ခြင်း အခမဲ့ ဖြစ်သည်။ ကြေး မရှိပါ။', 'Listing products is free. No fees.'),
           ),
           if (list.isEmpty) EmptyState(Icons.inventory_2_outlined, context.t('ပစ္စည်းမရှိသေးပါ', 'No products yet')),
           for (final p in list)

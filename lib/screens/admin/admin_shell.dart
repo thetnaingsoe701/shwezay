@@ -283,9 +283,36 @@ class _Fees extends StatelessWidget {
     final running = active.fold(0, (a, s) => a + st.listedIn(s.id, st.month));
     final unpaid = st.invoices.where((i) => !i.paid).fold(0, (a, i) => a + i.amount);
     final closed = st.closedMonths.contains(st.month);
+    final feeSwitch = Card(
+      child: SwitchListTile(
+        value: st.feesOn,
+        onChanged: (v) async {
+          if (v &&
+              !await confirm(
+                context,
+                title: context.t('Listing ကြေး ဖွင့်မည်လား', 'Turn on the listing fee?'),
+                body: context.t(
+                  'ရောင်းသူများကို ၃၀ ရက် ကြိုတင် အသိပေးပြီး စည်းကမ်းချက် အသစ် ထုတ်ပြီးမှ ဖွင့်ပါ။',
+                  'Tell sellers 30 days ahead and publish updated terms before you turn it on.',
+                ),
+                ok: context.t('ဖွင့်မည်', 'Turn on'),
+              )) {
+            return;
+          }
+          st.setFeesOn(v);
+        },
+        title: Text(context.t('Listing ကြေး ကောက်မည် (100 ကျပ်)', 'Charge listing fee (100 MMK)'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(st.feesOn ? context.t('ဖွင့်ထား', 'On') : context.t('ပိတ်ထား · ရောင်းချခြင်း အခမဲ့', 'Off · selling is free')),
+      ),
+    );
+    if (!st.feesOn) {
+      return ListView(padding: const EdgeInsets.all(16), children: [feeSwitch]);
+    }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        feeSwitch,
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -432,7 +459,9 @@ class _Rules extends StatelessWidget {
           title: context.t('ငွေကြေး စည်းမျဉ်း', 'Money rules'),
           children: bullets([
             context.t('ဝယ်သူ → ရောင်းသူ wallet တိုက်ရိုက်။ Zaeelink က ငွေမကိုင်။', 'Buyer pays seller\'s wallet directly. Zaeelink holds no money.'),
-            context.t('Listing ကြေး: ပစ္စည်းတစ်ခုတင်တိုင်း 100 ကျပ်၊ လစဉ် ငွေတောင်းခံလွှာ။', 'Listing fee: 100 MMK per product listed, monthly invoice.'),
+            st.feesOn
+                ? context.t('Listing ကြေး: ပစ္စည်းတစ်ခုတင်တိုင်း 100 ကျပ်၊ လစဉ် ငွေတောင်းခံလွှာ။', 'Listing fee: 100 MMK per product listed, monthly invoice.')
+                : context.t('Listing ကြေး ပိတ်ထား: ရောင်းချခြင်း အခမဲ့ (Fees တွင် ဖွင့်နိုင်)။', 'Listing fee is off: selling is free (turn on in Fees).'),
             context.t('ပစ္စည်းဖျက်လည်း ထိုလ ကြေးမလျော့ (နမူနာ စည်းကမ်း)။', 'Deleting a product does not refund that month\'s fee (sample rule).'),
             context.t(
               'ငွေတောင်းခံလွှာ ၇ ရက်ကျော် မပေး → ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ် (နမူနာ စည်းကမ်း)။',

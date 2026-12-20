@@ -11,27 +11,30 @@ import 'delivery_settings.dart';
 class ShopSettings extends StatelessWidget {
   const ShopSettings({super.key});
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 5,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(context.t('ဆိုင်', 'My shop')),
-        actions: const [LangButton()],
-        bottom: TabBar(
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            Tab(text: context.t('ဆိုင်', 'Shop info')),
-            Tab(text: context.t('ပို့ခ', 'Delivery')),
-            Tab(text: context.t('ငွေလက်ခံ', 'Wallets')),
-            const Tab(text: 'Viber / FB'),
-            Tab(text: context.t('ကြေး စာရင်း', 'Fees')),
-          ],
+  Widget build(BuildContext context) {
+    final fees = AppScope.of(context).feesOn;
+    return DefaultTabController(
+      length: fees ? 5 : 4,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(context.t('ဆိုင်', 'My shop')),
+          actions: const [LangButton()],
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: context.t('ဆိုင်', 'Shop info')),
+              Tab(text: context.t('ပို့ခ', 'Delivery')),
+              Tab(text: context.t('ငွေလက်ခံ', 'Wallets')),
+              const Tab(text: 'Viber / FB'),
+              if (fees) Tab(text: context.t('ကြေး စာရင်း', 'Fees')),
+            ],
+          ),
         ),
+        body: TabBarView(children: [const _InfoTab(), const DeliveryTab(), const _WalletsTab(), const _ContactTab(), if (fees) const _FeesTab()]),
       ),
-      body: const TabBarView(children: [_InfoTab(), DeliveryTab(), _WalletsTab(), _ContactTab(), _FeesTab()]),
-    ),
-  );
+    );
+  }
 }
 
 class _InfoTab extends StatefulWidget {

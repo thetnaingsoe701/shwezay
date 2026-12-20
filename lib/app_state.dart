@@ -49,8 +49,8 @@ class AppState extends ChangeNotifier {
   final Map<String, int> termsOk = {};
 
   /// Bump when the terms change: everyone is asked to accept again.
-  static const termsVersion = 1;
-  static const termsUpdated = '2026-12-18';
+  static const termsVersion = 2;
+  static const termsUpdated = '2026-12-20';
 
   List<Buyer> buyers = [];
   List<Seller> sellers = [];
@@ -59,6 +59,7 @@ class AppState extends ChangeNotifier {
   List<CartLine> cart = [];
   List<Report> reports = [];
   List<Invoice> invoices = [];
+  bool feesOn = false; // listing fee; off = selling is free (admin turns it on later)
   List<String> closedMonths = [];
   List<String> extraCities = []; // cities sellers typed that are not in the built-in list
 
@@ -210,6 +211,7 @@ class AppState extends ChangeNotifier {
     'cart': cart.map((e) => e.toJson()).toList(),
     'reports': reports.map((e) => e.toJson()).toList(),
     'invoices': invoices.map((e) => e.toJson()).toList(),
+    'feesOn': feesOn,
     'closedMonths': closedMonths,
     'extraCities': extraCities,
     'deletedThisMonth': deletedThisMonth,
@@ -234,6 +236,7 @@ class AppState extends ChangeNotifier {
     cart = list('cart', CartLine.fromJson);
     reports = list('reports', Report.fromJson);
     invoices = list('invoices', Invoice.fromJson);
+    feesOn = j['feesOn'] ?? false;
     closedMonths = List<String>.from(j['closedMonths'] ?? []);
     extraCities = List<String>.from(j['extraCities'] ?? []);
     deletedThisMonth = Map<String, int>.from(j['deletedThisMonth'] ?? {});
@@ -850,7 +853,7 @@ class AppState extends ChangeNotifier {
       return Msg('"$bad" သည် တားမြစ်ပစ္စည်း ဖြစ်၍ တင်၍မရပါ', '"$bad" is a banned item and can\'t be listed');
     }
     if (existing == null) {
-      if (myShop!.listingsPaused) {
+      if (feesOn && myShop!.listingsPaused) {
         return const Msg('ငွေတောင်းခံလွှာ မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်', 'New listings are paused until your invoice is paid');
       }
       products.insert(0, draft);
@@ -930,7 +933,18 @@ class AppState extends ChangeNotifier {
     changed();
   }
 
+  void setFeesOn(bool on) {
+    feesOn = on;
+    if (!on) {
+      for (final s in sellers) {
+        s.listingsPaused = false;
+      }
+    }
+    changed();
+  }
+
   void closeMonth() {
+    if (!feesOn) return;
     for (final s in sellers.where((s) => [SellerStatus.approved, SellerStatus.suspended].contains(s.status))) {
       final n = listedIn(s.id, month);
       if (n > 0) invoices.add(Invoice(sellerId: s.id, month: month, count: n));
