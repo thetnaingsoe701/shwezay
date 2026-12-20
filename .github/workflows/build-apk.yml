@@ -19,7 +19,15 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks; echo "Signed with upload key"; else echo "No upload key secret: debug signing"; fi
       - run: flutter build apk --release
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/zaeelink.apk
       - uses: actions/upload-artifact@v4
         with:

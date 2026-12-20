@@ -35,11 +35,23 @@ android {
         abortOnError = false
     }
 
+    // Upload key comes from GitHub secrets (see .github/workflows). Without it, debug keys are used.
+    val keyFile = file("upload-keystore.jks")
+    val hasKey = keyFile.exists() && System.getenv("KEYSTORE_PASSWORD") != null
+    signingConfigs {
+        if (hasKey) {
+            create("upload") {
+                storeFile = keyFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasKey) signingConfigs.getByName("upload") else signingConfigs.getByName("debug")
         }
     }
 }
