@@ -347,6 +347,18 @@ class Tag extends StatelessWidget {
 }
 
 /// Language switch shown in every app bar.
+/// How a seller can send an order.
+const couriers = ['rider', 'royal', 'ninja', 'post', 'gate', 'other'];
+
+String courierName(BuildContext c, String id) => switch (id) {
+      'rider' => c.t('ကိုယ်ပိုင် ပို့သူ', 'Own rider'),
+      'royal' => 'Royal Express',
+      'ninja' => 'Ninja Van',
+      'post' => c.t('မြန်မာ့ စာတိုက်', 'Myanmar Post'),
+      'gate' => c.t('ကားဂိတ်', 'Bus / car gate'),
+      _ => c.t('အခြား', 'Other'),
+    };
+
 /// Log out, after a confirm. Used on the buyer Home and seller Dashboard.
 class LogoutButton extends StatelessWidget {
   final Color? color;

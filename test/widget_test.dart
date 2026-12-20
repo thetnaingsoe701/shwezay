@@ -10,6 +10,15 @@ Future<AppState> fresh() async {
 }
 
 void main() {
+  test('seller ships with courier and tracking', () async {
+    final s = await fresh();
+    final o = s.orders.firstWhere((o) => o.status == OrderStatus.confirmed && !o.pickup);
+    s.ship(o, courier: 'royal', tracking: ' RX123 ');
+    expect(o.status, OrderStatus.shipped);
+    expect(o.courier, 'royal');
+    expect(o.tracking, 'RX123');
+  });
+
   test('browse by department, sub-category and quick filters', () async {
     final s = await fresh();
     s.browse(dept: 'women');

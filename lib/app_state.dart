@@ -594,6 +594,13 @@ class AppState extends ChangeNotifier {
     changed();
   }
 
+  /// Seller marks a delivery order as sent, saying how (optional) and a tracking number or rider phone.
+  void ship(Order o, {String courier = '', String tracking = ''}) {
+    o.courier = courier;
+    o.tracking = tracking.trim();
+    setStatus(o, OrderStatus.shipped);
+  }
+
   /// Buyer sends or changes payment proof while the seller has not confirmed yet.
   Msg? updateProof(Order o, String? newProof, String txn) {
     final t = asciiDigits(txn.trim());

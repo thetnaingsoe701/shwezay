@@ -339,6 +339,8 @@ class Order {
   bool pickup;
   bool gate; // sent by bus / car gate; buyer pays the bus fare there
   String shipNote; // e.g. "2-3 days", "Free delivery"
+  String courier; // how the seller sent it: rider | royal | ninja | post | gate | other ('' = not said)
+  String tracking; // tracking number or rider phone
   String pickupCode;
   String city;
   String address;
@@ -366,6 +368,8 @@ class Order {
     this.pickup = false,
     this.gate = false,
     this.shipNote = '',
+    this.courier = '',
+    this.tracking = '',
     this.pickupCode = '',
     this.city = '',
     required this.address,
@@ -388,7 +392,7 @@ class Order {
         'buyerKpayQr': buyerKpayQr, 'buyerWaveQr': buyerWaveQr, 'sellerId': sellerId,
         'items': items.map((e) => e.toJson()).toList(), 'delivery': delivery, 'codFee': codFee, 'total': total,
         'method': method.name, 'proof': proof, 'txn': txn, 'status': status.name, 'pickup': pickup,
-        'gate': gate, 'shipNote': shipNote, 'pickupCode': pickupCode, 'city': city, 'address': address, 'created': created,
+        'gate': gate, 'shipNote': shipNote, 'courier': courier, 'tracking': tracking, 'pickupCode': pickupCode, 'city': city, 'address': address, 'created': created,
         'review': review?.toJson(), 'log': log.map((e) => e.toJson()).toList(),
       };
 
@@ -400,7 +404,7 @@ class Order {
         delivery: j['delivery'] ?? 0, codFee: j['codFee'] ?? 0, total: j['total'],
         method: PayMethod.values.byName(j['method']), proof: j['proof'], txn: j['txn'] ?? '',
         status: OrderStatus.values.byName(j['status']), pickup: j['pickup'] ?? false,
-        gate: j['gate'] ?? false, shipNote: j['shipNote'] ?? '', pickupCode: j['pickupCode'] ?? '', city: j['city'] ?? '', address: j['address'] ?? '', created: j['created'],
+        gate: j['gate'] ?? false, shipNote: j['shipNote'] ?? '', courier: j['courier'] ?? '', tracking: j['tracking'] ?? '', pickupCode: j['pickupCode'] ?? '', city: j['city'] ?? '', address: j['address'] ?? '', created: j['created'],
         review: j['review'] == null ? null : Review.fromJson(Map<String, dynamic>.from(j['review'])),
         log: ((j['log'] ?? []) as List).map((e) => LogEntry.fromJson(Map<String, dynamic>.from(e))).toList(),
       );
