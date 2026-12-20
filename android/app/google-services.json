@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "435545575138",
+    "project_id": "zaeelink",
+    "storage_bucket": "zaeelink.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:435545575138:android:be7e81e10ee91d22a058bb",
+        "android_client_info": {
+          "package_name": "com.zaeelink.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRWXDj2nL-2sfCPi5S0L7Dm11Wj5tld4Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
