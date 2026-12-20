@@ -127,7 +127,7 @@ class _EditProductPageState extends State<EditProductPage> {
       hidden: hidden,
     );
     if (!okOr(context, st.saveProduct(existing, draft))) return;
-    toast(context, existing == null ? context.t('တင်ပြီး။ 100 ကျပ် ကို ဒီလ invoice ထဲ ထည့်ပြီး', 'Listed. 100 MMK added to this month\'s invoice') : context.t('သိမ်းပြီး', 'Saved'));
+    toast(context, existing == null ? context.t('တင်ပြီး။ 100 ကျပ် ကို ဒီလ ငွေတောင်းခံလွှာ ထဲ ထည့်ပြီး', 'Listed. 100 MMK added to this month\'s invoice') : context.t('သိမ်းပြီး', 'Saved'));
     Navigator.pop(context);
   }
 
@@ -289,7 +289,7 @@ class _EditProductPageState extends State<EditProductPage> {
         ),
         const SizedBox(height: 8),
         if (existing == null)
-          Banner2(context.t('Listing fee 100 ကျပ်ကို ${monthName(st.month, true)} invoice ထဲ ပေါင်းထည့်ပါမည်။ App ထဲတွင် ပေးရန်မလိုပါ။',
+          Banner2(context.t('Listing ကြေး 100 ကျပ်ကို ${monthName(st.month, true)} ငွေတောင်းခံလွှာ ထဲ ပေါင်းထည့်ပါမည်။ App ထဲတွင် ပေးရန်မလိုပါ။',
               'A 100 MMK listing fee will be added to your ${monthName(st.month, false)} invoice. Nothing to pay in the app.'))
         else
           Tick(hidden, (v) => setState(() => hidden = v), context.t('ဝယ်သူများထံမှ ဖျောက်ထားမည်', 'Hide from buyers')),
@@ -301,7 +301,7 @@ class _EditProductPageState extends State<EditProductPage> {
             onPressed: () async {
               if (await confirm(context,
                   title: context.t('ပစ္စည်းဖျက်မည်လား', 'Delete this product?'),
-                  body: context.t('ဒီလအတွက် 100 ကျပ် fee မလျော့ပါ (sample rule)။', 'This month\'s 100 MMK fee stays on the invoice (sample rule).'),
+                  body: context.t('ဒီလအတွက် 100 ကျပ် ကြေးမလျော့ပါ (နမူနာ စည်းကမ်း)။', 'This month\'s 100 MMK fee stays on the invoice (sample rule).'),
                   ok: context.t('ဖျက်မည်', 'Delete'),
                   danger: true)) {
                 st.deleteProduct(existing!);

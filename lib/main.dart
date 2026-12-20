@@ -30,7 +30,7 @@ class ZaeelinkApp extends StatelessWidget {
           builder: (context, child) {
             if (AppScope.of(context).lang != 'mm') return child!;
             final mq = MediaQuery.of(context);
-            return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1) * 1.06)), child: child!);
+            return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1) * 1.12)), child: child!);
           },
           home: const Root(),
         ),

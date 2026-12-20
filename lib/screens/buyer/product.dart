@@ -247,7 +247,7 @@ class ContactCard extends StatelessWidget {
           trailing: const Icon(Icons.open_in_new_rounded),
           onTap: () => launchUrl(Uri.parse(facebookUrl(s.facebook)), mode: LaunchMode.externalApplication).catchError((_) => false),
         ),
-      Text(context.t('မေးမြန်းရန်သာ။ ဝယ်ယူမှုကို app ထဲတွင် order တင်ပါ (ဘောက်ချာ နှင့် တိုင်ကြားခွင့် ရရန်)။',
+      Text(context.t('မေးမြန်းရန်သာ။ ဝယ်ယူမှုကို app ထဲတွင် အော်ဒါ တင်ပါ (ဘောက်ချာ နှင့် တိုင်ကြားခွင့် ရရန်)။',
           'For questions only. Order in the app so you get a voucher and can report problems.'),
           style: const TextStyle(color: Brand.muted, fontSize: 13)),
     ]);

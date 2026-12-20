@@ -285,6 +285,18 @@ class _BannerSliderState extends State<_BannerSlider> {
   }
 }
 
+/// Splits a label into at most two lines at the space nearest the middle.
+List<String> _twoLines(String s) {
+  final words = s.split(' ');
+  if (words.length < 2) return [s];
+  var best = 1, diff = 1 << 30;
+  for (var i = 1; i < words.length; i++) {
+    final d = (words.take(i).join(' ').length - words.skip(i).join(' ').length).abs();
+    if (d < diff) (best, diff) = (i, d);
+  }
+  return [words.take(best).join(' '), words.skip(best).join(' ')];
+}
+
 /// Round category tile: product photo if there is one, else an icon.
 class RoundTile extends StatelessWidget {
   final String label;
@@ -311,7 +323,9 @@ class RoundTile extends StatelessWidget {
                 child: photo ?? Icon(icon, color: colour, size: 30),
               ),
               const SizedBox(height: 6),
-              Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.25)),
+              // Myanmar words must not break mid-syllable: split only at spaces, shrink to fit.
+              for (final line in _twoLines(label))
+                FittedBox(fit: BoxFit.scaleDown, child: Text(line, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 12, height: 1.25))),
             ]),
           ),
         ),

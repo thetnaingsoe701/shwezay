@@ -106,7 +106,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             const SizedBox(height: 4),
             Text([sel.pickupHours, sel.pickupNote, sel.phone].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Brand.muted)),
             const SizedBox(height: 8),
-            Text(context.t('Order တင်ပြီးလျှင် pickup code ရပါမည်။ ၃ ရက်အတွင်း လာယူပါ (sample rule)။', 'You get a pickup code after ordering. Collect within 3 days (sample rule).'),
+            Text(context.t('အော်ဒါ တင်ပြီးလျှင် လာယူရန် ကုဒ် ရပါမည်။ ၃ ရက်အတွင်း လာယူပါ (နမူနာ စည်းကမ်း)။', 'You get a pickup code after ordering. Collect within 3 days (sample rule).'),
                 style: const TextStyle(color: Brand.muted, fontSize: 13)),
           ])
         else ...[
@@ -152,7 +152,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         if (cash)
           Banner2(
             m == PayMethod.shop
-                ? context.t('ပစ္စည်းလာယူချိန်တွင် ဆိုင်၌ ငွေသားပေးပါ။ COD fee မရှိပါ။', 'Pay cash at the shop when you collect. No COD fee.')
+                ? context.t('ပစ္စည်းလာယူချိန်တွင် ဆိုင်၌ ငွေသားပေးပါ။ COD ကြေးမရှိပါ။', 'Pay cash at the shop when you collect. No COD fee.')
                 : context.t('ပစ္စည်းရောက်မှ ရောင်းသူ၏ ပို့သူထံ ငွေသားပေးပါ။', 'Pay cash to the seller\'s delivery person when it arrives.'),
           )
         else if (acct != null) ...[
@@ -174,7 +174,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             }),
           ),
           const SizedBox(height: 12),
-          Field(context.t('Transaction နံပါတ် နောက်ဆုံး ၆ လုံး', 'Last 6 digits of the transaction number'), txn, keyboard: TextInputType.number, maxLength: 6),
+          Field(context.t('ငွေလွှဲ အမှတ် နောက်ဆုံး ၆ လုံး', 'Last 6 digits of the transaction number'), txn, keyboard: TextInputType.number, maxLength: 6),
         ],
         if (cash) StepTitle(++step, context.t('အတည်ပြုပါ', 'Confirm')),
         const SizedBox(height: 8),
@@ -197,13 +197,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   final (o, err) = s.placeOrder(s: sel, pickup: pk, city: city, address: address.text, method: m, proof: proof, txn: txn.text);
                   if (!okOr(context, err)) return;
                   toast(context, cash
-                      ? context.t('Order တင်ပြီး', 'Order placed')
-                      : context.t('Order တင်ပြီး။ ရောင်းသူက ငွေစစ်ပြီး အတည်ပြုပါမည်။', 'Order placed. The seller will check the payment and confirm.'));
+                      ? context.t('အော်ဒါ တင်ပြီး', 'Order placed')
+                      : context.t('အော်ဒါ တင်ပြီး။ ရောင်းသူက ငွေစစ်ပြီး အတည်ပြုပါမည်။', 'Order placed. The seller will check the payment and confirm.'));
                   Navigator.of(context)
                     ..popUntil((r) => r.isFirst)
                     ..push(MaterialPageRoute(builder: (_) => OrderPage(o!.id, asSeller: false)));
                 },
-          child: Text(context.t('Order တင်မည် · ${ks(context, total)}', 'Place order · ${ks(context, total)}')),
+          child: Text(context.t('အော်ဒါ တင်မည် · ${ks(context, total)}', 'Place order · ${ks(context, total)}')),
         ),
         const SizedBox(height: 24),
       ]),

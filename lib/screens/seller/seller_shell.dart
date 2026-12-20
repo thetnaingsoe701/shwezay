@@ -50,7 +50,7 @@ class _SellerShellState extends State<SellerShell> {
             NavigationDestination(
               icon: Badge(isLabelVisible: toCheck > 0, label: Text('$toCheck'), child: const Icon(Icons.receipt_long_outlined)),
               selectedIcon: const Icon(Icons.receipt_long),
-              label: context.t('Order', 'Orders'),
+              label: context.t('အော်ဒါ', 'Orders'),
             ),
             NavigationDestination(icon: const Icon(Icons.storefront_outlined), selectedIcon: const Icon(Icons.storefront), label: context.t('ဆိုင်', 'Shop')),
           ],
@@ -106,7 +106,7 @@ class _SalesCard extends StatelessWidget {
             const SizedBox(height: 2),
             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                 child: Text(ks(context, amt), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
-            Text(context.t('Order $n ခု', '$n order${n == 1 ? '' : 's'}'), style: const TextStyle(color: Brand.gold, fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(context.t('အော်ဒါ $n ခု', '$n order${n == 1 ? '' : 's'}'), style: const TextStyle(color: Brand.gold, fontSize: 13, fontWeight: FontWeight.w600)),
           ]),
         );
     return Material(
@@ -128,7 +128,7 @@ class _SalesCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(children: [col(context.t('ယနေ့', 'Today'), dayAmt, dayN), col(context.t('ဒီလ', 'This month'), monAmt, monN)]),
             const Divider(color: Colors.white24, height: 22),
-            Text(context.t('ပစ္စည်းတန်ဖိုးသာ (ငွေရပြီး order)။ ဒီလ ပို့ခ/COD ${ks(context, monShip)} သီးသန့်။',
+            Text(context.t('ပစ္စည်းတန်ဖိုးသာ (ငွေရပြီး အော်ဒါ)။ ဒီလ ပို့ခ/COD ${ks(context, monShip)} သီးသန့်။',
                 'Goods only, paid orders. Delivery/COD fees this month: ${ks(context, monShip)} extra.'), style: white70),
             if (pending.isNotEmpty)
               Text(context.t('ငွေမရသေး: ${pending.length} ခု · ${ks(context, pendAmt)}', 'Not paid yet: ${pending.length} · ${ks(context, pendAmt)}'),
@@ -186,7 +186,7 @@ class Dashboard extends StatelessWidget {
         _SalesCard(shop: s),
         const SizedBox(height: 12),
         if (s.listingsPaused)
-          Banner2(context.t('Invoice မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်။ ပေးပြီးပါက admin ထံ screenshot ပို့ပါ။',
+          Banner2(context.t('ငွေတောင်းခံလွှာ မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်။ ပေးပြီးပါက admin ထံ screenshot ပို့ပါ။',
               'New listings are paused because an invoice is unpaid. Send your payment screenshot to admin to restore.'), tone: Tone.danger),
         GridView.count(
           crossAxisCount: 2,
@@ -196,10 +196,10 @@ class Dashboard extends StatelessWidget {
           crossAxisSpacing: 10,
           childAspectRatio: 1.45,
           children: [
-            _Stat('$check', context.t('ငွေစစ်ရန် order', 'Payments to check'), Icons.fact_check_outlined, highlight: true),
-            _Stat('$ship', context.t('ပို့ရန် order', 'To ship'), Icons.local_shipping_outlined),
+            _Stat('$check', context.t('ငွေစစ်ရန် အော်ဒါ', 'Payments to check'), Icons.fact_check_outlined, highlight: true),
+            _Stat('$ship', context.t('ပို့ရန် အော်ဒါ', 'To ship'), Icons.local_shipping_outlined),
             _Stat('${products.where((p) => !p.hidden && !p.hiddenByAdmin && p.stock > 0).length}', context.t('ရောင်းနေသော ပစ္စည်း', 'Products on sale'), Icons.inventory_2_outlined),
-            _Stat(ks(context, listed * 100), context.t('ဒီလ fee · ပစ္စည်း $listed ခု', 'Fee this month · $listed listed'), Icons.receipt_outlined),
+            _Stat(ks(context, listed * 100), context.t('ဒီလ ကြေး · ပစ္စည်း $listed ခု', 'Fee this month · $listed listed'), Icons.receipt_outlined),
           ],
         ),
         const SizedBox(height: 12),
@@ -256,7 +256,7 @@ class MyProducts extends StatelessWidget {
         label: Text(context.t('ပစ္စည်းအသစ်', 'Add product')),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
-        Banner2(context.t('တင်တိုင်း 100 ကျပ်၊ လကုန် invoice ထဲ ထည့်ပေါင်းသည်။ App ထဲတွင် ပေးရန် မလိုပါ။', '100 MMK per new listing, added to your monthly invoice. Nothing to pay in the app.')),
+        Banner2(context.t('တင်တိုင်း 100 ကျပ်၊ လကုန် ငွေတောင်းခံလွှာ ထဲ ထည့်ပေါင်းသည်။ App ထဲတွင် ပေးရန် မလိုပါ။', '100 MMK per new listing, added to your monthly invoice. Nothing to pay in the app.')),
         if (list.isEmpty) EmptyState(Icons.inventory_2_outlined, context.t('ပစ္စည်းမရှိသေးပါ', 'No products yet')),
         for (final p in list)
           Card(
@@ -269,7 +269,7 @@ class MyProducts extends StatelessWidget {
                 child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Text(p.priceVaries ? context.t('${ks(context, p.minPrice)} မှစ', 'from ${ks(context, p.minPrice)}') : ks(context, p.price), style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
                   Tag('${context.t('လက်ကျန်', 'Stock')} ${p.stock}', colour: p.stock < 1 ? Brand.red : Brand.muted),
-                  if (p.hiddenByAdmin) Tag(context.t('Admin ဖျောက်ထား', 'Hidden by admin'), colour: Brand.red) else if (p.hidden) Tag(context.t('ဖျောက်ထား', 'Hidden'), colour: Brand.muted),
+                  if (p.hiddenByAdmin) Tag(context.t('အက်ဒမင် ဖျောက်ထား', 'Hidden by admin'), colour: Brand.red) else if (p.hidden) Tag(context.t('ဖျောက်ထား', 'Hidden'), colour: Brand.muted),
                 ]),
               ),
               trailing: const Icon(Icons.edit_outlined),
@@ -307,7 +307,7 @@ class _ShopOrdersState extends State<ShopOrders> {
     };
     final list = mine.where((o) => groups[f]!.contains(o.status)).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('Order များ', 'Orders')), actions: const [LangButton()]),
+      appBar: AppBar(title: Text(context.t('အော်ဒါများ', 'Orders')), actions: const [LangButton()]),
       body: Column(children: [
         SizedBox(
           height: 56,

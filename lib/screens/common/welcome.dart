@@ -88,7 +88,7 @@ class Welcome extends StatelessWidget {
             style: const TextStyle(color: Brand.muted, fontSize: 15, height: 1.4),
           ),
           const SizedBox(height: 24),
-          choice(Icons.shopping_bag_outlined, context.t('ဈေးဝယ်မည်', 'Shop'), context.t('ပစ္စည်းရှာ၊ ဝယ်၊ order စောင့်ကြည့်', 'Browse, buy and track orders'), Role.buyer, Brand.green),
+          choice(Icons.shopping_bag_outlined, context.t('ဈေးဝယ်မည်', 'Shop'), context.t('ပစ္စည်းရှာ၊ ဝယ်၊ အော်ဒါ စောင့်ကြည့်', 'Browse, buy and track orders'), Role.buyer, Brand.green),
           choice(Icons.storefront_outlined, context.t('Zaeelink တွင် ရောင်းမည်', 'Sell on Zaeelink'),
               context.t('ဆိုင်ဖွင့်၊ ပစ္စည်းတင်၊ ငွေကို ကိုယ့် wallet ထဲ တိုက်ရိုက်ရ', 'Open a shop, list products, get paid into your own wallet'), Role.seller, const Color(0xFFB07A00)),
           const SizedBox(height: 8),
@@ -98,7 +98,7 @@ class Welcome extends StatelessWidget {
             child: TextButton.icon(
               onPressed: () => s.chooseRole(Role.admin),
               icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
-              label: Text(context.t('Admin (demo)', 'Admin (demo)')),
+              label: Text(context.t('အက်ဒမင် (demo)', 'Admin (demo)')),
             ),
           ),
           Center(

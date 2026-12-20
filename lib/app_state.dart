@@ -522,7 +522,7 @@ class AppState extends ChangeNotifier {
       return (null, const Msg('ငွေလွှဲ screenshot တင်ပါ', 'Please upload the payment screenshot'));
     }
     if (!cash && !RegExp(r'^\d{4,6}$').hasMatch(asciiDigits(txn.trim()))) {
-      return (null, const Msg('Transaction နံပါတ် ၄–၆ လုံး ထည့်ပါ', 'Enter 4 to 6 digits of the transaction number'));
+      return (null, const Msg('ငွေလွှဲ အမှတ် ၄–၆ လုံး ထည့်ပါ', 'Enter 4 to 6 digits of the transaction number'));
     }
     for (final c in lines) {
       if (product(c.productId)!.stock < c.qty) {
@@ -597,7 +597,7 @@ class AppState extends ChangeNotifier {
   /// Buyer sends or changes payment proof while the seller has not confirmed yet.
   Msg? updateProof(Order o, String? newProof, String txn) {
     final t = asciiDigits(txn.trim());
-    if (!RegExp(r'^\d{4,6}$').hasMatch(t)) return const Msg('Transaction နံပါတ် ၄–၆ လုံး ထည့်ပါ', 'Enter 4 to 6 digits');
+    if (!RegExp(r'^\d{4,6}$').hasMatch(t)) return const Msg('ငွေလွှဲ အမှတ် ၄–၆ လုံး ထည့်ပါ', 'Enter 4 to 6 digits');
     if (newProof != null) o.proof = newProof;
     if (o.proof == null) return const Msg('ငွေလွှဲ screenshot တင်ပါ', 'Please upload the payment screenshot');
     final was = o.status;
@@ -794,7 +794,7 @@ class AppState extends ChangeNotifier {
     }
     if (existing == null) {
       if (myShop!.listingsPaused) {
-        return const Msg('Invoice မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်', 'New listings are paused until your invoice is paid');
+        return const Msg('ငွေတောင်းခံလွှာ မပေးရသေး၍ ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ်ထားသည်', 'New listings are paused until your invoice is paid');
       }
       products.insert(0, draft);
     } else {

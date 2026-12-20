@@ -123,7 +123,7 @@ class _ApplyPageState extends State<ApplyPage> {
         ]),
         Tick(cod, (v) => setState(() => cod = v), context.t('COD (ပစ္စည်းရောက်ငွေချေ) လက်ခံသည်', 'Accept cash on delivery')),
         Tick(agree, (v) => setState(() => agree = v),
-            context.t('ရောင်းသူ စည်းကမ်းချက်များကို သဘောတူသည် (ပစ္စည်းတစ်ခု 100 ကျပ် လကုန် invoice၊ တားမြစ်ပစ္စည်း မရောင်း၊ ပြန်အမ်းငွေ စည်းကမ်း၊ ဝယ်သူ အချက်အလက် ကာကွယ်ရန်)။',
+            context.t('ရောင်းသူ စည်းကမ်းချက်များကို သဘောတူသည် (ပစ္စည်းတစ်ခု 100 ကျပ် လကုန် ငွေတောင်းခံလွှာ၊ တားမြစ်ပစ္စည်း မရောင်း၊ ပြန်အမ်းငွေ စည်းကမ်း၊ ဝယ်သူ အချက်အလက် ကာကွယ်ရန်)။',
                 'I agree to the Seller terms (100 MMK per listed product by monthly invoice, no banned items, refund rules, protecting buyer data).')),
         Align(
           alignment: Alignment.centerLeft,
@@ -138,7 +138,7 @@ class _ApplyPageState extends State<ApplyPage> {
           onPressed: () {
             final m = st.submitApplication(city: city, contactPhone: phone.text, kpay: kpay.text.trim(), kpayName: kpayName.text.trim(), kpayQr: kpayQr,
                 wave: wave.text.trim(), waveName: waveName.text.trim(), cod: cod, agreed: agree, docs: docs);
-            if (okOr(context, m)) toast(context, context.t('ပို့ပြီး။ Admin က စစ်ဆေးပါမည်။', 'Sent. Admin will review it.'));
+            if (okOr(context, m)) toast(context, context.t('ပို့ပြီး။ အက်ဒမင် က စစ်ဆေးပါမည်။', 'Sent. Admin will review it.'));
           },
           child: Text(context.t('စစ်ဆေးရန် ပို့မည်', 'Send for review')),
         ),
@@ -167,13 +167,13 @@ class ReviewPage extends StatelessWidget {
         Text(
           rejected
               ? (s.rejectReason ?? '')
-              : context.t('Admin က မှတ်ပုံတင်၊ selfie နှင့် wallet အမည်ကို စစ်ပြီး ၁–၂ ရက်အတွင်း ဖုန်းဆက်ပါမည်။', 'Admin will check your NRC, selfie and wallet name, and call you within 1 to 2 days.'),
+              : context.t('အက်ဒမင် က မှတ်ပုံတင်၊ selfie နှင့် wallet အမည်ကို စစ်ပြီး ၁–၂ ရက်အတွင်း ဖုန်းဆက်ပါမည်။', 'Admin will check your NRC, selfie and wallet name, and call you within 1 to 2 days.'),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Brand.muted, height: 1.5),
         ),
         const SizedBox(height: 24),
         if (rejected) FilledButton(onPressed: st.reapply, child: Text(context.t('ပြင်ပြီး ပြန်ပို့မည်', 'Fix and send again'))),
-        if (!rejected) Banner2(context.t('Demo: Welcome → Admin (demo) တွင် အတည်ပြုကြည့်ပါ။', 'Demo: approve it from Welcome → Admin (demo).'), tone: Tone.warn),
+        if (!rejected) Banner2(context.t('Demo: Welcome → အက်ဒမင် (demo) တွင် အတည်ပြုကြည့်ပါ။', 'Demo: approve it from Welcome → Admin (demo).'), tone: Tone.warn),
         TextButton(onPressed: () => st.chooseRole(null), child: Text(context.t('ပင်မ စာမျက်နှာ', 'Back to start'))),
         TextButton(onPressed: st.logOut, child: Text(context.t('ထွက်မည်', 'Log out'))),
       ]),

@@ -107,15 +107,15 @@ class _SalesReportPageState extends State<SalesReportPage> {
               Wrap(spacing: 18, runSpacing: 6, children: [
                 _mini(context.t('ပစ္စည်းဖိုး', 'Goods'), ks(context, goods)),
                 _mini(context.t('ပို့ခ + COD', 'Delivery + COD'), ks(context, fees)),
-                _mini(context.t('ရောင်းရ', 'Items sold'), '$items · ${done.length} ${context.t('order', 'orders')}'),
+                _mini(context.t('ရောင်းရ', 'Items sold'), '$items · ${done.length} ${context.t('အော်ဒါ', 'orders')}'),
               ]),
             ]),
           ),
         ),
         if (pending.isNotEmpty)
-          Banner2(context.t('ငွေမရသေးသော order ${pending.length} ခု (${ks(context, pending.fold(0, (a, o) => a + o.total))}) မပါသေးပါ (ငွေစစ်ဆဲ သို့မဟုတ် COD/ဆိုင်ငွေ မရသေး)။',
+          Banner2(context.t('ငွေမရသေးသော အော်ဒါ ${pending.length} ခု (${ks(context, pending.fold(0, (a, o) => a + o.total))}) မပါသေးပါ (ငွေစစ်ဆဲ သို့မဟုတ် COD/ဆိုင်ငွေ မရသေး)။',
               '${pending.length} order(s) not paid yet (${ks(context, pending.fold(0, (a, o) => a + o.total))}) are not counted: payment being checked, or cash not received yet.'), tone: Tone.warn),
-        if (cancelled > 0) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(context.t('ပယ်ဖျက် order $cancelled ခု မထည့်ပါ။', '$cancelled cancelled order(s) not counted.'), style: const TextStyle(color: Brand.muted))),
+        if (cancelled > 0) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(context.t('ပယ်ဖျက် အော်ဒါ $cancelled ခု မထည့်ပါ။', '$cancelled cancelled order(s) not counted.'), style: const TextStyle(color: Brand.muted))),
         Section(title: context.t('ပစ္စည်းအလိုက်', 'By product'), children: [
           for (final (p, r) in rows)
             ListTile(

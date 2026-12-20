@@ -30,8 +30,11 @@ flutter:
         - asset: assets/fonts/Inter.ttf
     - family: NotoSansMyanmar
       fonts:
-        - asset: assets/fonts/NotoSansMyanmar-400.ttf
+        # Myanmar strokes are thin on screens: normal text uses the Medium cut, bold uses Bold.
+        - asset: assets/fonts/NotoSansMyanmar-500.ttf
         - asset: assets/fonts/NotoSansMyanmar-500.ttf
           weight: 500
+        - asset: assets/fonts/NotoSansMyanmar-700.ttf
+          weight: 600
         - asset: assets/fonts/NotoSansMyanmar-700.ttf
           weight: 700

@@ -22,7 +22,7 @@ class ShopSettings extends StatelessWidget {
               Tab(text: context.t('ပို့ခ', 'Delivery')),
               Tab(text: context.t('ငွေလက်ခံ', 'Wallets')),
               const Tab(text: 'Viber / FB'),
-              Tab(text: context.t('Fee စာရင်း', 'Fees')),
+              Tab(text: context.t('ကြေး စာရင်း', 'Fees')),
             ]),
           ),
           body: const TabBarView(children: [_InfoTab(), DeliveryTab(), _WalletsTab(), _ContactTab(), _FeesTab()]),
@@ -90,7 +90,7 @@ class _InfoTabState extends State<_InfoTab> {
           link(Icons.delete_forever_outlined, context.t('ရောင်းသူအကောင့် ဖျက်မည်', 'Delete seller account'), () async {
             if (await confirm(context,
                 title: context.t('ရောင်းသူအကောင့် ဖျက်မည်လား', 'Delete seller account?'),
-                body: context.t('ပစ္စည်းအားလုံး ဖယ်ရှားမည်။ မပေးရသေးသော invoice ကို ဆက်ပေးရမည်။', 'All your products are removed. Unpaid invoices still need to be paid.'),
+                body: context.t('ပစ္စည်းအားလုံး ဖယ်ရှားမည်။ မပေးရသေးသော ငွေတောင်းခံလွှာ ကို ဆက်ပေးရမည်။', 'All your products are removed. Unpaid invoices still need to be paid.'),
                 ok: context.t('ဖျက်မည်', 'Delete'),
                 danger: true)) {
               st.deleteSellerAccount();
@@ -219,7 +219,7 @@ class _ContactTabState extends State<_ContactTab> {
         SwitchListTile(contentPadding: EdgeInsets.zero, value: showV, onChanged: (v) => setState(() => showV = v), title: Text(context.t('ဝယ်သူများကို ပြမည်', 'Show to buyers'))),
         Field(context.t('Facebook page / profile link', 'Facebook page or profile link'), fb, hint: 'facebook.com/yourshop'),
         SwitchListTile(contentPadding: EdgeInsets.zero, value: showF, onChanged: (v) => setState(() => showF = v), title: Text(context.t('ဝယ်သူများကို ပြမည်', 'Show to buyers'))),
-        Banner2(context.t('ဝယ်သူများကို app ထဲတွင်သာ order တင်ခိုင်းပါ (ဘောက်ချာ နှင့် တိုင်ကြားခွင့် ရရန်)။', 'Ask buyers to order in the app, so they get a voucher and can report problems.'), tone: Tone.warn),
+        Banner2(context.t('ဝယ်သူများကို app ထဲတွင်သာ အော်ဒါ တင်ခိုင်းပါ (ဘောက်ချာ နှင့် တိုင်ကြားခွင့် ရရန်)။', 'Ask buyers to order in the app, so they get a voucher and can report problems.'), tone: Tone.warn),
         FilledButton(
           onPressed: () {
             if (okOr(context, st.saveContact(viber: viber.text.trim(), showViber: showV, fb: fb.text, showFb: showF))) toast(context, context.t('သိမ်းပြီး', 'Saved'));
@@ -249,8 +249,8 @@ class _FeesTab extends StatelessWidget {
           ]),
         );
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Banner2(context.t('Fee ကို app ထဲတွင် မပေးရပါ။ လကုန်တွင် Zaeelink က Viber/SMS ဖြင့် invoice ပို့ပါမည်။', 'Fees are never paid in the app. At month end Zaeelink sends your invoice by Viber or SMS.')),
-      Section(title: context.t('Listing fee စာရင်း', 'Listing fee statement'), children: [
+      Banner2(context.t('ကြေးကို app ထဲတွင် မပေးရပါ။ လကုန်တွင် Zaeelink က Viber/SMS ဖြင့် ငွေတောင်းခံလွှာ ပို့ပါမည်။', 'Fees are never paid in the app. At month end Zaeelink sends your invoice by Viber or SMS.')),
+      Section(title: context.t('Listing ကြေး စာရင်း', 'Listing fee statement'), children: [
         if (!st.closedMonths.contains(st.month)) row(st.month, n, Tag(context.t('ရေတွက်ဆဲ', 'Running'), colour: Brand.blue)),
         for (final i in inv) row(i.month, i.count, Tag(i.paid ? context.t('ပေးပြီး', 'Paid') : context.t('မပေးရသေး', 'Unpaid'), colour: i.paid ? Brand.green : Brand.red)),
       ]),

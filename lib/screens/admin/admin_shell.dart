@@ -28,7 +28,7 @@ class _AdminShellState extends State<AdminShell> {
     final st = AppScope.of(context);
     final pending = st.sellers.where((s) => s.status == SellerStatus.pending).length;
     final open = st.reports.where((r) => r.status == 'open').length;
-    final titles = [context.t('ရောင်းသူ စစ်ဆေးခြင်း', 'Seller checks'), context.t('တိုင်ကြားချက်များ', 'Reports'), context.t('Listing fee များ', 'Listing fees'), context.t('စည်းမျဉ်း', 'Rules')];
+    final titles = [context.t('ရောင်းသူ စစ်ဆေးခြင်း', 'Seller checks'), context.t('တိုင်ကြားချက်များ', 'Reports'), context.t('Listing ကြေးများ', 'Listing fees'), context.t('စည်းမျဉ်း', 'Rules')];
     return HomeTab(
       goHome: () => setState(() => tab = 0),
       child: Scaffold(
@@ -232,7 +232,7 @@ class _Fees extends StatelessWidget {
         Expanded(child: _Box(ks(context, unpaid), context.t('မပေးရသေး', 'Unpaid invoices'), Brand.red)),
       ]),
       const SizedBox(height: 12),
-      Banner2(context.t('Fee ကို app အပြင်ဘက် (Zaeelink KBZPay merchant) သို့ ပေးခိုင်းပါ။ App ထဲတွင် ငွေပေးခလုတ် သို့မဟုတ် link မထည့်ပါ (Google Play payments policy)။',
+      Banner2(context.t('ကြေးကို app အပြင်ဘက် (Zaeelink KBZPay merchant) သို့ ပေးခိုင်းပါ။ App ထဲတွင် ငွေပေးခလုတ် သို့မဟုတ် link မထည့်ပါ (Google Play payments policy)။',
           'Sellers pay outside the app, to the Zaeelink KBZPay merchant account. No pay button or link inside the app (Google Play payments policy).'), tone: Tone.warn),
       if (!closed)
         Section(title: '${monthName(st.month, context.mm)} · ${context.t('ရေတွက်ဆဲ', 'running')}', children: [
@@ -240,11 +240,11 @@ class _Fees extends StatelessWidget {
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () async {
-              if (await confirm(context, title: context.t('လပိတ်ပြီး invoice ထုတ်မည်လား', 'Close the month and create invoices?'), ok: context.t('ထုတ်မည်', 'Create'))) {
+              if (await confirm(context, title: context.t('လပိတ်ပြီး ငွေတောင်းခံလွှာ ထုတ်မည်လား', 'Close the month and create invoices?'), ok: context.t('ထုတ်မည်', 'Create'))) {
                 st.closeMonth();
               }
             },
-            child: Text(context.t('လပိတ်ပြီး invoice ထုတ်မည် (demo)', 'Close month and create invoices (demo)')),
+            child: Text(context.t('လပိတ်ပြီး ငွေတောင်းခံလွှာ ထုတ်မည် (demo)', 'Close month and create invoices (demo)')),
           ),
         ]),
       Text('Invoices', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -309,9 +309,9 @@ class _Rules extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Section(title: context.t('ငွေကြေး စည်းမျဉ်း', 'Money rules'), children: bullets([
         context.t('ဝယ်သူ → ရောင်းသူ wallet တိုက်ရိုက်။ Zaeelink က ငွေမကိုင်။', 'Buyer pays seller\'s wallet directly. Zaeelink holds no money.'),
-        context.t('Listing fee: ပစ္စည်းတစ်ခုတင်တိုင်း 100 ကျပ်၊ လစဉ် invoice။', 'Listing fee: 100 MMK per product listed, monthly invoice.'),
-        context.t('ပစ္စည်းဖျက်လည်း ထိုလ fee မလျော့ (sample rule)။', 'Deleting a product does not refund that month\'s fee (sample rule).'),
-        context.t('Invoice ၇ ရက်ကျော် မပေး → ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ် (sample rule)။', 'Invoice unpaid after 7 days → new listings paused (sample rule).'),
+        context.t('Listing ကြေး: ပစ္စည်းတစ်ခုတင်တိုင်း 100 ကျပ်၊ လစဉ် ငွေတောင်းခံလွှာ။', 'Listing fee: 100 MMK per product listed, monthly invoice.'),
+        context.t('ပစ္စည်းဖျက်လည်း ထိုလ ကြေးမလျော့ (နမူနာ စည်းကမ်း)။', 'Deleting a product does not refund that month\'s fee (sample rule).'),
+        context.t('ငွေတောင်းခံလွှာ ၇ ရက်ကျော် မပေး → ပစ္စည်းအသစ်တင်ခွင့် ခေတ္တပိတ် (နမူနာ စည်းကမ်း)။', 'Invoice unpaid after 7 days → new listings paused (sample rule).'),
       ])),
       Section(title: context.t('တားမြစ်ပစ္စည်း စကားလုံးများ', 'Banned item keywords'), children: [
         Wrap(spacing: 6, runSpacing: 6, children: [for (final b in bannedWords) Tag(b, colour: Brand.red)]),
@@ -319,15 +319,15 @@ class _Rules extends StatelessWidget {
         Text(context.t('ပစ္စည်းတင်ချိန်တွင် ဤစကားလုံးများ ပါပါက ပိတ်သည်။', 'Listings containing these words are blocked when saved.'), style: const TextStyle(color: Brand.muted)),
       ]),
       Section(title: 'Google Play ${context.t('စစ်ရန်', 'checklist')}', children: bullets([
-        context.t('App ထဲတွင် fee ပေးရန် ခလုတ်/link မရှိ', 'No in-app fee payment or link'),
-        context.t('ရောင်းသူ verification + report ခလုတ်', 'Seller verification and report buttons'),
+        context.t('App ထဲတွင် ကြေးပေးရန် ခလုတ်/link မရှိ', 'No in-app fee payment or link'),
+        context.t('ရောင်းသူ အတည်ပြုခြင်း + တိုင်ကြားရန် ခလုတ်', 'Seller verification and report buttons'),
         context.t('"ရောင်းသူထံ တိုက်ရိုက်ပေး" သတိပေးချက်', '"Pay seller directly" warning at checkout'),
         context.t('App ထဲမှ အကောင့်ဖျက်နိုင်', 'In-app account deletion'),
         context.t('Privacy policy + Data safety form', 'Privacy policy and Data safety form'),
         context.t('Personal account: tester ၁၂ ယောက် × ၁၄ ရက်', 'Personal account: 12 testers × 14 days closed test'),
       ])),
-      Section(title: context.t('Order အကျဉ်း', 'Orders overview'), children: [
-        Text(context.t('Order စုစုပေါင်း ${st.orders.length} ခု။ Zaeelink က ငွေမကိုင်သဖြင့် ငြင်းခုံမှုတွင် screenshot နှင့် မှတ်တမ်းကိုသာ ကြည့်သည်။',
+      Section(title: context.t('အော်ဒါ အကျဉ်း', 'Orders overview'), children: [
+        Text(context.t('အော်ဒါ စုစုပေါင်း ${st.orders.length} ခု။ Zaeelink က ငွေမကိုင်သဖြင့် ငြင်းခုံမှုတွင် screenshot နှင့် မှတ်တမ်းကိုသာ ကြည့်သည်။',
             '${st.orders.length} orders in total. Zaeelink holds no money, so disputes are judged from screenshots and order logs only.')),
       ]),
       OutlinedButton.icon(onPressed: () => showGuide(context, Role.admin), icon: const Icon(Icons.menu_book_outlined), label: Text(context.t('အသုံးပြုနည်း', 'How to use'))),

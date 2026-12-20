@@ -167,11 +167,11 @@ class AdminLogin extends StatelessWidget {
       ),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Banner2(
-          context.t('အစစ်အမှန် app တွင် Admin သည် သီးခြား web panel ဖြစ်ပြီး staff အကောင့်ဖြင့်သာ ဝင်ရပါမည်။ ဤ demo တွင် တိုက်ရိုက်ဝင်နိုင်ပါသည်။',
+          context.t('အစစ်အမှန် app တွင် အက်ဒမင် သည် သီးခြား web panel ဖြစ်ပြီး staff အကောင့်ဖြင့်သာ ဝင်ရပါမည်။ ဤ demo တွင် တိုက်ရိုက်ဝင်နိုင်ပါသည်။',
               'In the real app, admin is a separate web panel for staff accounts only. In this demo you can go straight in.'),
           tone: Tone.info,
         ),
-        FilledButton.icon(onPressed: s.adminLogIn, icon: const Icon(Icons.admin_panel_settings_outlined), label: Text(context.t('Admin အဖြစ် ဝင်မည် (demo)', 'Enter as admin (demo)'))),
+        FilledButton.icon(onPressed: s.adminLogIn, icon: const Icon(Icons.admin_panel_settings_outlined), label: Text(context.t('အက်ဒမင် အဖြစ် ဝင်မည် (demo)', 'Enter as admin (demo)'))),
         const SizedBox(height: 8),
         const Text('', style: TextStyle(color: Brand.muted)),
       ]),

@@ -15,9 +15,9 @@ class MyOrdersPage extends StatelessWidget {
     final s = AppScope.of(context);
     final list = s.myOrders;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('ကျွန်ုပ်၏ Order များ', 'My orders')), actions: const [LangButton()]),
+      appBar: AppBar(title: Text(context.t('ကျွန်ုပ်၏ အော်ဒါများ', 'My orders')), actions: const [LangButton()]),
       body: list.isEmpty
-          ? EmptyState(Icons.receipt_long_outlined, context.t('Order မရှိသေးပါ', 'No orders yet'))
+          ? EmptyState(Icons.receipt_long_outlined, context.t('အော်ဒါ မရှိသေးပါ', 'No orders yet'))
           : ListView(padding: const EdgeInsets.all(16), children: [for (final o in list) OrderTile(o, asSeller: false)]),
     );
   }
@@ -86,7 +86,7 @@ class _OrderPageState extends State<OrderPage> {
       OrderStatus.cancelled => 0,
     };
     final steps = [
-      context.t('Order တင်ပြီး', 'Ordered'),
+      context.t('အော်ဒါ တင်ပြီး', 'Ordered'),
       switch (o.method) {
         PayMethod.shop => context.t('ဆိုင်တွင်ပေးမည်', 'Pay at shop'),
         PayMethod.cod => context.t('COD လက်ခံ', 'COD accepted'),
@@ -189,7 +189,7 @@ class _OrderPageState extends State<OrderPage> {
       switch (o.status) {
         case OrderStatus.checking:
           return [
-            Banner2(context.t('သင့် ${methodName(context, o.method)} app ထဲတွင် ${ks(context, o.total)} ဝင်/မဝင် နှင့် transaction ••••${o.txn} ကို စစ်ပါ။',
+            Banner2(context.t('သင့် ${methodName(context, o.method)} app ထဲတွင် ${ks(context, o.total)} ဝင်/မဝင် နှင့် ငွေလွှဲ အမှတ် ••••${o.txn} ကို စစ်ပါ။',
                 'Open your ${methodName(context, o.method)} app and check that ${ks(context, o.total)} arrived with transaction ••••${o.txn}.'), tone: Tone.warn),
             Row(children: [
               Expanded(child: btn(context.t('ငွေရပြီ', 'Payment received'), () => s.setStatus(o, OrderStatus.confirmed))),
@@ -202,14 +202,14 @@ class _OrderPageState extends State<OrderPage> {
         case OrderStatus.shipped when o.pickup:
           return [
             const SizedBox(height: 8),
-            Field(context.t('ဝယ်သူ၏ pickup code (ဂဏန်း ၄ လုံး)', 'Buyer\'s pickup code (4 digits)'), code, keyboard: TextInputType.number, maxLength: 4),
+            Field(context.t('ဝယ်သူ၏ လာယူရန် ကုဒ် (ဂဏန်း ၄ လုံး)', 'Buyer\'s pickup code (4 digits)'), code, keyboard: TextInputType.number, maxLength: 4),
             btn(o.method == PayMethod.shop ? context.t('ငွေသားရပြီး ပေးအပ်ပြီ', 'Cash received, handed over') : context.t('ပေးအပ်ပြီ', 'Handed over'), () {
               if (okOr(context, s.handOver(o, code.text))) toast(context, context.t('ပေးအပ်ပြီး', 'Handed over'));
             }),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: Brand.red),
               onPressed: () async {
-                if (await confirm(context, title: context.t('Order ပယ်ဖျက်မည်လား', 'Cancel this order?'), body: context.t('၃ ရက်အတွင်း မလာယူ၍ ပယ်ဖျက်ပြီး လက်ကျန် ပြန်ထည့်မည်။', 'Not collected in 3 days. The stock goes back.'), ok: context.t('ပယ်ဖျက်မည်', 'Cancel order'), danger: true)) {
+                if (await confirm(context, title: context.t('အော်ဒါ ပယ်ဖျက်မည်လား', 'Cancel this order?'), body: context.t('၃ ရက်အတွင်း မလာယူ၍ ပယ်ဖျက်ပြီး လက်ကျန် ပြန်ထည့်မည်။', 'Not collected in 3 days. The stock goes back.'), ok: context.t('ပယ်ဖျက်မည်', 'Cancel order'), danger: true)) {
                   s.notCollected(o);
                 }
               },
@@ -229,7 +229,7 @@ class _OrderPageState extends State<OrderPage> {
         sample: SampleProof(total: o.total, to: '', txn: txn.text),
         onPicked: (v) => setState(() => newProof = v),
       ),
-      Field(context.t('Transaction နံပါတ် နောက်ဆုံး ၆ လုံး', 'Last 6 digits of the transaction number'), txn, keyboard: TextInputType.number, maxLength: 6),
+      Field(context.t('ငွေလွှဲ အမှတ် နောက်ဆုံး ၆ လုံး', 'Last 6 digits of the transaction number'), txn, keyboard: TextInputType.number, maxLength: 6),
     ];
     switch (o.status) {
       case OrderStatus.checking:
@@ -249,8 +249,8 @@ class _OrderPageState extends State<OrderPage> {
                 child: Text(context.t('ပြင်ဆင်ချက် သိမ်းမည်', 'Save changes')),
               ),
             ]),
-          btn(context.t('Order ပယ်ဖျက်မည်', 'Cancel order'), () async {
-            if (await confirm(context, title: context.t('Order ပယ်ဖျက်မည်လား', 'Cancel this order?'),
+          btn(context.t('အော်ဒါ ပယ်ဖျက်မည်', 'Cancel order'), () async {
+            if (await confirm(context, title: context.t('အော်ဒါ ပယ်ဖျက်မည်လား', 'Cancel this order?'),
                 body: context.t('ငွေပေးပြီးသားဆိုလျှင် ရောင်းသူထံ ငွေပြန်တောင်းရပါမည်။', 'If you already paid, ask the seller to send it back.'),
                 ok: context.t('ပယ်ဖျက်မည်', 'Cancel order'), danger: true)) {
               s.setStatus(o, OrderStatus.cancelled);
@@ -259,7 +259,7 @@ class _OrderPageState extends State<OrderPage> {
         ];
       case OrderStatus.notFound:
         return [
-          Banner2(context.t('ရောင်းသူက သင့်ငွေကို မတွေ့ပါ။ Screenshot နှင့် transaction နံပါတ် ပြန်စစ်ပြီး ထပ်ပို့ပါ။', 'The seller could not find your payment. Check the screenshot and transaction number, then send again.'), tone: Tone.danger),
+          Banner2(context.t('ရောင်းသူက သင့်ငွေကို မတွေ့ပါ။ Screenshot နှင့် ငွေလွှဲ အမှတ် နံပါတ် ပြန်စစ်ပြီး ထပ်ပို့ပါ။', 'The seller could not find your payment. Check the screenshot and transaction number, then send again.'), tone: Tone.danger),
           ...proofEditor,
           btn(context.t('ထပ်ပို့မည်', 'Send again'), () {
             if (okOr(context, s.updateProof(o, newProof, txn.text))) {

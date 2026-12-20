@@ -87,7 +87,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ]),
         Section(title: context.t('ငွေပြန်အမ်းရန် ကျွန်ုပ်၏ wallet', 'My wallet for refunds'), children: [
-          Text(context.t('Order ပယ်ဖျက်ပါက ရောင်းသူက ဒီနံပါတ် သို့မဟုတ် QR သို့ ငွေပြန်လွှဲနိုင်ရန် (မထည့်လည်းရ)။', 'So a seller can send money back to this number or QR if an order is cancelled (optional).'),
+          Text(context.t('အော်ဒါ ပယ်ဖျက်ပါက ရောင်းသူက ဒီနံပါတ် သို့မဟုတ် QR သို့ ငွေပြန်လွှဲနိုင်ရန် (မထည့်လည်းရ)။', 'So a seller can send money back to this number or QR if an order is cancelled (optional).'),
               style: const TextStyle(color: Brand.muted)),
           const SizedBox(height: 12),
           Field(context.t('KPay ဖုန်းနံပါတ်', 'KPay number'), kpay, keyboard: TextInputType.phone, hint: '09 ...'),
@@ -108,7 +108,7 @@ class _ProfilePageState extends State<ProfilePage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(context.t('Zaeelink တွင် ရောင်းချမည်', 'Sell on Zaeelink'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              Text(context.t('ရောင်းသူအကောင့်ကို သီးခြားဖွင့်ရပြီး မှတ်ပုံတင် + selfie စစ်ဆေးပါသည်။ ပစ္စည်းတစ်ခုတင်လျှင် 100 ကျပ် (လကုန် invoice၊ app အပြင်တွင်ပေး)။',
+              Text(context.t('ရောင်းသူအကောင့်ကို သီးခြားဖွင့်ရပြီး မှတ်ပုံတင် + selfie စစ်ဆေးပါသည်။ ပစ္စည်းတစ်ခုတင်လျှင် 100 ကျပ် (လကုန် ငွေတောင်းခံလွှာ၊ app အပြင်တွင်ပေး)။',
                   'Seller accounts are separate and need an NRC and selfie check. 100 MMK per product listed, billed monthly outside the app.')),
               const SizedBox(height: 10),
               FilledButton(
@@ -130,7 +130,7 @@ class _ProfilePageState extends State<ProfilePage> {
             link(Icons.delete_forever_outlined, context.t('အကောင့်ဖျက်မည်', 'Delete my account'), () async {
               if (await confirm(context,
                   title: context.t('အကောင့်ဖျက်မည်လား', 'Delete your account?'),
-                  body: context.t('အမည်၊ ဖုန်း၊ လိပ်စာ ဖျက်ပါမည်။ မပြီးသေးသော order များ ပယ်ဖျက်ပါမည်။ ပြီးဆုံးသော order မှတ်တမ်းကို ၁ နှစ် သိမ်းထားပါမည် (sample rule)။',
+                  body: context.t('အမည်၊ ဖုန်း၊ လိပ်စာ ဖျက်ပါမည်။ မပြီးသေးသော အော်ဒါများ ပယ်ဖျက်ပါမည်။ ပြီးဆုံးသော အော်ဒါ မှတ်တမ်းကို ၁ နှစ် သိမ်းထားပါမည် (နမူနာ စည်းကမ်း)။',
                       'Your name, phone and address are deleted. Open orders are cancelled. Completed order records are kept 1 year (sample rule).'),
                   ok: context.t('ဖျက်မည်', 'Delete'),
                   danger: true)) {

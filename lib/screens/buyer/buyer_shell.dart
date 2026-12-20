@@ -52,7 +52,7 @@ class _BuyerShellState extends State<BuyerShell> {
               selectedIcon: Badge(isLabelVisible: cart > 0, label: Text('$cart'), child: const Icon(Icons.shopping_cart)),
               label: context.t('ခြင်း', 'Cart'),
             ),
-            NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: context.t('Order', 'Orders')),
+            NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: context.t('အော်ဒါ', 'Orders')),
             NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: context.t('ကျွန်ုပ်', 'Me')),
           ],
         ),

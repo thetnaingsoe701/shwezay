@@ -181,7 +181,7 @@ const departments = <Dept>[
     SubCat('h-furniture', 'home', 'ပရိဘောဂ', 'Furniture', Icons.weekend_rounded),
     SubCat('h-plant', 'garden', 'အပင် နှင့် ဥယျာဉ်', 'Plants & garden', Icons.local_florist_rounded),
   ], fallback: ['home', 'garden']),
-  Dept('food', 'အစားအသောက်', 'Food', Icons.ramen_dining_rounded, Color(0xFFD67B12), [
+  Dept('food', 'အစားအစာ', 'Food', Icons.ramen_dining_rounded, Color(0xFFD67B12), [
     SubCat('f-snack', 'food', 'မုန့် နှင့် သရေစာ', 'Snacks', Icons.cookie_rounded),
     SubCat('f-tea', 'food', 'လက်ဖက် နှင့် ကော်ဖီ', 'Tea, laphet & coffee', Icons.emoji_food_beverage_rounded),
     SubCat('f-dried', 'food', 'ငါးခြောက် နှင့် အခြောက်', 'Dried fish & dried food', Icons.set_meal_rounded),
