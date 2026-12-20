@@ -42,9 +42,9 @@ android {
         if (hasKey) {
             create("upload") {
                 storeFile = keyFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
-                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+                storePassword = System.getenv("KEYSTORE_PASSWORD")?.trim()
+                keyAlias = System.getenv("KEY_ALIAS")?.trim() ?: "upload"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")?.trim()
             }
         }
     }
