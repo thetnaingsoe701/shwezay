@@ -171,7 +171,7 @@ class _OrderPageState extends State<OrderPage> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: o.proof == 'sample'
-                      ? SampleProof(total: o.total, to: (sel.kpay ?? sel.wave)?.name ?? sel.owner, txn: o.txn)
+                      ? SampleProof(total: o.total, to: (sel.wallet(o.method.name) ?? sel.kpay ?? sel.wave)?.name ?? sel.owner, txn: o.txn)
                       : GestureDetector(
                           onTap: () => showDialog(
                             context: context,

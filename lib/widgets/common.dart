@@ -39,7 +39,9 @@ Future<bool> confirm(BuildContext context, {required String title, String body =
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.t('မလုပ်တော့ပါ', 'Cancel'))),
         FilledButton(
-          style: danger ? FilledButton.styleFrom(backgroundColor: Brand.red, minimumSize: const Size(64, 44)) : FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+          style: danger
+              ? FilledButton.styleFrom(backgroundColor: Brand.red, minimumSize: const Size(64, 44))
+              : FilledButton.styleFrom(minimumSize: const Size(64, 44)),
           onPressed: () => Navigator.pop(c, true),
           child: Text(ok),
         ),
@@ -71,8 +73,17 @@ class Img64 extends StatelessWidget {
   final double? width, height;
   const Img64(this.data, {super.key, this.fit = BoxFit.cover, this.width, this.height});
   @override
-  Widget build(BuildContext context) => Image.memory(bytesOf(data), fit: fit, width: width, height: height, gaplessPlayback: true,
-      errorBuilder: (_, _, _) => const ColoredBox(color: Brand.line, child: Center(child: Icon(Icons.broken_image_outlined))));
+  Widget build(BuildContext context) => Image.memory(
+    bytesOf(data),
+    fit: fit,
+    width: width,
+    height: height,
+    gaplessPlayback: true,
+    errorBuilder: (_, _, _) => const ColoredBox(
+      color: Brand.line,
+      child: Center(child: Icon(Icons.broken_image_outlined)),
+    ),
+  );
 }
 
 /// The product's first photo, or a coloured category tile.
@@ -88,12 +99,22 @@ class ProductImage extends StatelessWidget {
         ? Img64(p.photos[photo])
         : Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [c.colour.withValues(alpha: .16), c.colour.withValues(alpha: .30)]),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [c.colour.withValues(alpha: .16), c.colour.withValues(alpha: .30)],
+              ),
             ),
-            child: LayoutBuilder(builder: (_, k) => Center(child: Icon(c.icon, color: c.colour, size: k.maxWidth * .38))),
+            child: LayoutBuilder(
+              builder: (_, k) => Center(
+                child: Icon(c.icon, color: c.colour, size: k.maxWidth * .38),
+              ),
+            ),
           );
-    return ClipRRect(borderRadius: BorderRadius.circular(radius), child: SizedBox.expand(child: child));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox.expand(child: child),
+    );
   }
 }
 
@@ -103,10 +124,13 @@ class SellerAvatar extends StatelessWidget {
   const SellerAvatar(this.s, {super.key, this.size = 44});
   @override
   Widget build(BuildContext context) => CircleAvatar(
-        radius: size / 2,
-        backgroundColor: Color(s.colour),
-        child: Text(s.name.isEmpty ? '?' : s.name[0], style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * .42)),
-      );
+    radius: size / 2,
+    backgroundColor: Color(s.colour),
+    child: Text(
+      s.name.isEmpty ? '?' : s.name[0],
+      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * .42),
+    ),
+  );
 }
 
 const verifiedIcon = Icon(Icons.verified_rounded, size: 16, color: Brand.green);
@@ -117,8 +141,11 @@ class SampleQr extends StatelessWidget {
   final double size;
   const SampleQr(this.seed, {super.key, this.size = 180});
   @override
-  Widget build(BuildContext context) =>
-      Container(color: Colors.white, padding: const EdgeInsets.all(8), child: CustomPaint(size: Size.square(size), painter: _QrPainter(seed)));
+  Widget build(BuildContext context) => Container(
+    color: Colors.white,
+    padding: const EdgeInsets.all(8),
+    child: CustomPaint(size: Size.square(size), painter: _QrPainter(seed)),
+  );
 }
 
 class _QrPainter extends CustomPainter {
@@ -162,22 +189,41 @@ class SampleProof extends StatelessWidget {
   const SampleProof({super.key, required this.total, required this.to, required this.txn});
   @override
   Widget build(BuildContext context) => Container(
-        width: 150,
-        decoration: BoxDecoration(color: const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(10), border: Border.all(color: Brand.line)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(color: const Color(0xFF1D4FA3), width: double.infinity, padding: const EdgeInsets.all(8),
-              child: const Text('Payment receipt', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 11))),
-          const SizedBox(height: 10),
-          const CircleAvatar(radius: 14, backgroundColor: Color(0xFF0E7A43), child: Icon(Icons.check, color: Colors.white, size: 18)),
-          const SizedBox(height: 6),
-          Text('-${digits(total)} Ks', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text('To: $to\nTxn: ••••$txn', style: const TextStyle(fontSize: 10, color: Brand.muted)),
+    width: 150,
+    decoration: BoxDecoration(
+      color: const Color(0xFFF4F6FA),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: Brand.line),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          color: const Color(0xFF1D4FA3),
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          child: const Text(
+            'Payment receipt',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontSize: 11),
           ),
-        ]),
-      );
+        ),
+        const SizedBox(height: 10),
+        const CircleAvatar(
+          radius: 14,
+          backgroundColor: Color(0xFF0E7A43),
+          child: Icon(Icons.check, color: Colors.white, size: 18),
+        ),
+        const SizedBox(height: 6),
+        Text('-${digits(total)} Ks', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text('To: $to\nTxn: ••••$txn', style: const TextStyle(fontSize: 10, color: Brand.muted)),
+        ),
+      ],
+    ),
+  );
 }
 
 // ---------- layout ----------
@@ -189,21 +235,28 @@ class Section extends StatelessWidget {
   const Section({super.key, this.title, this.trailing, required this.children, this.padding = const EdgeInsets.all(16)});
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: padding,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (title != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(children: [
-                  Expanded(child: Text(title!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+    child: Padding(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(title!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
                   ?trailing,
-                ]),
+                ],
               ),
-            ...children,
-          ]),
-        ),
-      );
+            ),
+          ...children,
+        ],
+      ),
+    ),
+  );
 }
 
 enum Tone { info, ok, warn, danger }
@@ -226,16 +279,26 @@ class Banner2 extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon ?? ic, color: fg, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (title != null) Text(title!, style: TextStyle(fontWeight: FontWeight.w700, color: fg)),
-            Text(text, style: const TextStyle(height: 1.4)),
-          ]),
-        ),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon ?? ic, color: fg, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null)
+                  Text(
+                    title!,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: fg),
+                  ),
+                Text(text, style: const TextStyle(height: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -246,13 +309,24 @@ class StepTitle extends StatelessWidget {
   const StepTitle(this.n, this.text, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 18, 0, 10),
-        child: Row(children: [
-          CircleAvatar(radius: 13, backgroundColor: Brand.green, child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13))),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(0, 18, 0, 10),
+    child: Row(
+      children: [
+        CircleAvatar(
+          radius: 13,
+          backgroundColor: Brand.green,
+          child: Text(
+            '$n',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
 }
 
 class EmptyState extends StatelessWidget {
@@ -262,14 +336,20 @@ class EmptyState extends StatelessWidget {
   const EmptyState(this.icon, this.text, {super.key, this.action});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-        child: Column(children: [
-          Icon(icon, size: 56, color: Brand.muted.withValues(alpha: .5)),
-          const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted, fontSize: 15)),
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+    child: Column(
+      children: [
+        Icon(icon, size: 56, color: Brand.muted.withValues(alpha: .5)),
+        const SizedBox(height: 12),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Brand.muted, fontSize: 15),
+        ),
+        if (action != null) ...[const SizedBox(height: 16), action!],
+      ],
+    ),
+  );
 }
 
 class Field extends StatelessWidget {
@@ -281,21 +361,20 @@ class Field extends StatelessWidget {
   final bool obscure;
   final int? maxLength;
   final ValueChanged<String>? onChanged;
-  const Field(this.label, this.controller,
-      {super.key, this.keyboard, this.hint, this.maxLines = 1, this.obscure = false, this.maxLength, this.onChanged});
+  const Field(this.label, this.controller, {super.key, this.keyboard, this.hint, this.maxLines = 1, this.obscure = false, this.maxLength, this.onChanged});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
-          controller: controller,
-          keyboardType: keyboard,
-          obscureText: obscure,
-          maxLines: maxLines,
-          maxLength: maxLength,
-          onChanged: onChanged,
-          decoration: InputDecoration(labelText: label, hintText: hint, counterText: ''),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: controller,
+      keyboardType: keyboard,
+      obscureText: obscure,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      onChanged: onChanged,
+      decoration: InputDecoration(labelText: label, hintText: hint, counterText: ''),
+    ),
+  );
 }
 
 class Tick extends StatelessWidget {
@@ -305,16 +384,21 @@ class Tick extends StatelessWidget {
   const Tick(this.value, this.onChanged, this.label, {super.key});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => onChanged(!value),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
-            Expanded(child: Padding(padding: const EdgeInsets.only(top: 12), child: Text(label))),
-          ]),
-        ),
-      );
+    borderRadius: BorderRadius.circular(8),
+    onTap: () => onChanged(!value),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
+          Expanded(
+            child: Padding(padding: const EdgeInsets.only(top: 12), child: Text(label)),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class KV extends StatelessWidget {
@@ -325,13 +409,27 @@ class KV extends StatelessWidget {
   const KV(this.k, this.v, {super.key, this.bold = false, this.big = false});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(k, style: TextStyle(color: big ? Brand.ink : Brand.muted, fontSize: big ? 17 : 14, fontWeight: big ? FontWeight.w700 : null))),
-          const SizedBox(width: 12),
-          Flexible(child: Text(v, textAlign: TextAlign.right, style: TextStyle(fontWeight: bold || big ? FontWeight.w800 : FontWeight.w600, fontSize: big ? 18 : 14))),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            k,
+            style: TextStyle(color: big ? Brand.ink : Brand.muted, fontSize: big ? 17 : 14, fontWeight: big ? FontWeight.w700 : null),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            v,
+            textAlign: TextAlign.right,
+            style: TextStyle(fontWeight: bold || big ? FontWeight.w800 : FontWeight.w600, fontSize: big ? 18 : 14),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class Tag extends StatelessWidget {
@@ -340,10 +438,13 @@ class Tag extends StatelessWidget {
   const Tag(this.text, {super.key, this.colour = Brand.green});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: colour.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: TextStyle(color: colour, fontWeight: FontWeight.w700, fontSize: 12)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(color: colour.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+    child: Text(
+      text,
+      style: TextStyle(color: colour, fontWeight: FontWeight.w700, fontSize: 12),
+    ),
+  );
 }
 
 /// Language switch shown in every app bar.
@@ -351,13 +452,13 @@ class Tag extends StatelessWidget {
 const couriers = ['rider', 'royal', 'ninja', 'post', 'gate', 'other'];
 
 String courierName(BuildContext c, String id) => switch (id) {
-      'rider' => c.t('ကိုယ်ပိုင် ပို့သူ', 'Own rider'),
-      'royal' => 'Royal Express',
-      'ninja' => 'Ninja Van',
-      'post' => c.t('မြန်မာ့ စာတိုက်', 'Myanmar Post'),
-      'gate' => c.t('ကားဂိတ်', 'Bus / car gate'),
-      _ => c.t('အခြား', 'Other'),
-    };
+  'rider' => c.t('ကိုယ်ပိုင် ပို့သူ', 'Own rider'),
+  'royal' => 'Royal Express',
+  'ninja' => 'Ninja Van',
+  'post' => c.t('မြန်မာ့ စာတိုက်', 'Myanmar Post'),
+  'gate' => c.t('ကားဂိတ်', 'Bus / car gate'),
+  _ => c.t('အခြား', 'Other'),
+};
 
 /// Log out, after a confirm. Used on the buyer Home and seller Dashboard.
 class LogoutButton extends StatelessWidget {
@@ -379,10 +480,16 @@ class LogoutButton extends StatelessWidget {
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.logout_rounded, color: c, size: 22),
-            Text(context.t('ထွက်မည်', 'Log out'), style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w600, height: 1.2)),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.logout_rounded, color: c, size: 22),
+              Text(
+                context.t('ထွက်မည်', 'Log out'),
+                style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w600, height: 1.2),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -410,13 +517,13 @@ class HomeButton extends StatelessWidget {
   const HomeButton({super.key});
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: context.t('ပင်မသို့', 'Home'),
-        icon: const Icon(Icons.home_outlined),
-        onPressed: () {
-          Navigator.of(context).popUntil((r) => r.isFirst);
-          HomeTab.of(context)?.call();
-        },
-      );
+    tooltip: context.t('ပင်မသို့', 'Home'),
+    icon: const Icon(Icons.home_outlined),
+    onPressed: () {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      HomeTab.of(context)?.call();
+    },
+  );
 }
 
 /// Lets a page reset the main tabs to the first one.
@@ -434,11 +541,13 @@ PreferredSizeWidget pageBar(BuildContext context, String title, {List<Widget> ac
 
 // ---------- domain widgets ----------
 String methodName(BuildContext c, PayMethod m) => switch (m) {
-      PayMethod.kpay => 'KBZPay',
-      PayMethod.wave => 'WavePay',
-      PayMethod.cod => c.t('ပစ္စည်းရောက်ငွေချေ (COD)', 'Cash on delivery'),
-      PayMethod.shop => c.t('ဆိုင်တွင် ငွေသားပေးမည်', 'Pay cash at the shop'),
-    };
+  PayMethod.kpay => 'KBZPay',
+  PayMethod.wave => 'WavePay',
+  PayMethod.aya => 'AYA Pay',
+  PayMethod.cb => 'CB Pay',
+  PayMethod.cod => c.t('ပစ္စည်းရောက်ငွေချေ (COD)', 'Cash on delivery'),
+  PayMethod.shop => c.t('ဆိုင်တွင် ငွေသားပေးမည်', 'Pay cash at the shop'),
+};
 
 class StatusPill extends StatelessWidget {
   final Order o;
@@ -465,19 +574,24 @@ String ks(BuildContext c, int n) => money(n, mm: c.mm);
 /// Delivery rules, one per line, for product and shop pages.
 String deliveryLine(BuildContext c, Seller s) {
   String days(String d) => d.trim().isEmpty ? '' : c.t(' (${d.trim()} ရက်)', ' (${d.trim()} days)');
-  final parts = <String>['${[s.city, ...s.localCities].map(c.city).join(', ')} ${ks(c, s.delivery)}${days(s.daysLocal)}'];
-  for (final r in s.rates) {
-    parts.add('${c.city(r.city)} ${ks(c, r.fee)}${days(r.days)}');
-  }
-  parts.add(s.noOtherCities
-      ? c.t('အခြားမြို့ မပို့', 'No other cities')
-      : '${c.t('အခြားမြို့', 'Other cities')} ${ks(c, s.deliveryOther)}${days(s.daysOther)}');
+  final parts = <String>[
+    '${[s.city, ...s.localCities].map(c.city).join(', ')} ${ks(c, s.delivery)}${days(s.daysLocal)}',
+  ];
+  parts.add(
+    s.noOtherCities
+        ? c.t('အခြားမြို့ မပို့', 'No other cities')
+        : '${s.otherCities.isEmpty ? c.t('အခြားမြို့', 'Other cities') : s.otherCities.map(c.city).join(', ')} ${ks(c, s.deliveryOther)}${days(s.daysOther)}',
+  );
   if (s.freeOver > 0) {
-    parts.add(c.t('${ks(c, s.freeOver)} နှင့်အထက် ပို့ခ အခမဲ့${s.freeLocalOnly ? ' (${c.city(s.city)} တွင်သာ)' : ''}',
-        'Free delivery over ${ks(c, s.freeOver)}${s.freeLocalOnly ? ' (${c.city(s.city)} only)' : ''}'));
+    parts.add(
+      c.t(
+        '${ks(c, s.freeOver)} နှင့်အထက် ပို့ခ အခမဲ့${s.freeLocalOnly ? ' (${c.city(s.city)} တွင်သာ)' : ''}',
+        'Free delivery over ${ks(c, s.freeOver)}${s.freeLocalOnly ? ' (${c.city(s.city)} only)' : ''}',
+      ),
+    );
   }
   if (s.cod) {
-    parts.add('COD fee ${s.codPercent ? '${s.codPct}%' : ks(c, s.codFee)}${s.codLocalOnly ? c.t(' (မြို့တူသာ)', ' (same city only)') : ''}');
+    parts.add('COD fee ${ks(c, s.codFee)}${s.codLocalOnly ? c.t(' (မြို့တူသာ)', ' (same city only)') : ''}');
   }
   return parts.join('\n');
 }
@@ -499,8 +613,7 @@ String shipNoteText(BuildContext c, Order o) {
 }
 
 List<Widget> payTags(BuildContext c, Seller s) => [
-      if (s.kpay != null) const Tag('KBZPay', colour: Brand.blue),
-      if (s.wave != null) const Tag('WavePay', colour: Color(0xFF0098DA)),
-      if (s.cod) const Tag('COD', colour: Color(0xFF8A6100)),
-      if (s.pickup) Tag(c.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), colour: Brand.green),
-    ];
+  for (final k in s.walletsOn) Tag(walletNames[k]!, colour: k == 'kpay' ? Brand.blue : Color(walletColours[k]!)),
+  if (s.cod) const Tag('COD', colour: Color(0xFF8A6100)),
+  if (s.pickup) Tag(c.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), colour: Brand.green),
+];

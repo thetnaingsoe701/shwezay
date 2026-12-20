@@ -16,13 +16,7 @@ class Brand {
 }
 
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: Brand.green,
-    primary: Brand.green,
-    secondary: Brand.gold,
-    error: Brand.red,
-    surface: Colors.white,
-  );
+  final scheme = ColorScheme.fromSeed(seedColor: Brand.green, primary: Brand.green, secondary: Brand.gold, error: Brand.red, surface: Colors.white);
   const fonts = ['NotoSansMyanmar'];
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'Inter', fontFamilyFallback: fonts);
   final r12 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
@@ -41,24 +35,43 @@ ThemeData buildTheme() {
       color: Colors.white,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Brand.line)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Brand.line),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size(64, 52), shape: r12,
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'Inter', fontFamilyFallback: fonts)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 52),
+        shape: r12,
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'Inter', fontFamilyFallback: fonts),
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52), shape: r12, foregroundColor: Brand.green,
-          side: const BorderSide(color: Brand.green, width: 1.4),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'Inter', fontFamilyFallback: fonts)),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, 52),
+        shape: r12,
+        foregroundColor: Brand.green,
+        side: const BorderSide(color: Brand.green, width: 1.4),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'Inter', fontFamilyFallback: fonts),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Brand.line)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Brand.line)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Brand.green, width: 2)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Brand.line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Brand.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Brand.green, width: 2),
+      ),
     ),
     chipTheme: base.chipTheme.copyWith(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

@@ -46,5 +46,4 @@ String prettyPhone(String x) {
   return m == null ? v : '${m[1]} ${m[2]} ${m[3]} ${m[4]}';
 }
 
-String asciiDigits(String x) =>
-    x.replaceAllMapped(RegExp('[၀-၉]'), (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0x1040 + 48));
+String asciiDigits(String x) => x.replaceAllMapped(RegExp('[၀-၉]'), (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0x1040 + 48));

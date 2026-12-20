@@ -54,21 +54,24 @@ void main() {
     expect(s.payMethods(hla, 'Mandalay', pickup: false), isNot(contains(PayMethod.cod)));
     expect(s.payMethods(hla, 'Yangon', pickup: true), contains(PayMethod.shop));
     final bago = s.seller('s3')!;
-    expect(s.quote(bago, 'Bago', qty: 1, m: PayMethod.cod, goods: 30000)!.cod, 600); // 2% rounded up to 50
+    expect(s.quote(bago, 'Bago', qty: 1, m: PayMethod.cod, goods: 30000)!.cod, 1000); // fixed COD fee
   });
 
-  test('own cities, city price list, free delivery, added city', () async {
+  test('own cities, chosen other cities, free delivery, added city', () async {
     final s = await fresh();
     final hla = s.seller('s1')!;
     final mdy = s.quote(hla, 'Mandalay', qty: 1, m: PayMethod.kpay, goods: 20000)!;
-    expect(mdy.base, 4000); // city price list
-    expect(mdy.days, '2-4');
+    expect(mdy.base, 4500); // other cities fee
+    final kz = s.seller('s2')!; // delivers only to Yangon and Nay Pyi Taw
+    expect(s.quote(kz, 'Yangon', qty: 1, m: PayMethod.kpay, goods: 20000)!.base, 6000);
+    expect(s.quote(kz, 'Bago', qty: 1, m: PayMethod.kpay, goods: 20000), isNull);
+    expect(s.payMethods(hla, 'Yangon', pickup: false), containsAll([PayMethod.kpay, PayMethod.wave, PayMethod.aya]));
     expect(s.quote(hla, 'Thanlyin', qty: 3, m: PayMethod.kpay, goods: 20000)!.ship, 2500); // same price as Yangon
     expect(s.payMethods(hla, 'Thanlyin', pickup: false), contains(PayMethod.cod)); // counts as my city
     expect(s.quote(hla, 'Taunggyi', qty: 1, m: PayMethod.kpay, goods: 20000)!.base, 4500); // other cities
     expect(s.quote(hla, 'Yangon', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0); // free over 60,000
     expect(s.quote(hla, 'Thanlyin', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 0);
-    expect(s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 4000); // not free there
+    expect(s.quote(hla, 'Mandalay', qty: 3, m: PayMethod.kpay, goods: 70000)!.ship, 4500); // not free there
     expect(s.freeGap(hla, 'Yangon', 50000), 10000);
     expect(s.addCity(' hmawbi '), 'Hmawbi');
     expect(s.addCity('Hmawbi'), 'Hmawbi'); // no duplicate

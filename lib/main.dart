@@ -21,20 +21,23 @@ class ZaeelinkApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppScope(
-        state: state,
-        child: MaterialApp(
-          title: 'Zaeelink',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          // Myanmar script needs a little more size than Latin to read clearly.
-          builder: (context, child) {
-            if (AppScope.of(context).lang != 'mm') return child!;
-            final mq = MediaQuery.of(context);
-            return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1) * 1.12)), child: child!);
-          },
-          home: const Root(),
-        ),
-      );
+    state: state,
+    child: MaterialApp(
+      title: 'Zaeelink',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      // Myanmar script needs a little more size than Latin to read clearly.
+      builder: (context, child) {
+        if (AppScope.of(context).lang != 'mm') return child!;
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1) * 1.12)),
+          child: child!,
+        );
+      },
+      home: const Root(),
+    ),
+  );
 }
 
 /// Picks the first screen from who is using the app and whether they are signed in.
@@ -48,9 +51,7 @@ class Root extends StatelessWidget {
     return switch (s.role) {
       null => const Welcome(),
       Role.buyer => s.me == null ? const AuthScreen(asSeller: false) : const BuyerShell(),
-      Role.seller => s.myShop == null || s.myShop!.status == SellerStatus.deleted
-          ? const AuthScreen(asSeller: true)
-          : const SellerGate(),
+      Role.seller => s.myShop == null || s.myShop!.status == SellerStatus.deleted ? const AuthScreen(asSeller: true) : const SellerGate(),
       Role.admin => s.adminIn ? const AdminShell() : const AdminLogin(),
     };
   }

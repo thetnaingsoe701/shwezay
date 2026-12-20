@@ -6,8 +6,8 @@ import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 
-/// Seller's delivery fee settings: own cities, city price list, other cities,
-/// free delivery, COD, and a calculator.
+/// Seller's delivery fee settings: own cities, other cities, COD,
+/// and (under More options) free delivery and a calculator.
 class DeliveryTab extends StatefulWidget {
   const DeliveryTab({super.key});
   @override
@@ -15,7 +15,6 @@ class DeliveryTab extends StatefulWidget {
 }
 
 int _int(String v) => int.tryParse(asciiDigits(v).replaceAll(',', '').trim()) ?? 0;
-double _dbl(String v) => double.tryParse(asciiDigits(v).trim()) ?? 0;
 
 /// "2-3" -> "2-3 days" / "၂-၃ ရက်"
 String daysText(BuildContext c, String d) => d.trim().isEmpty ? '' : c.t('${digits2(d)} ရက်', '$d days');
@@ -60,7 +59,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
   /// Lets the seller pick a city not used yet, or type a new one.
   Future<String?> pickCity() async {
     final st = AppScope.read(context);
-    final taken = {d.city, ...d.localCities, ...d.rates.map((r) => r.city)};
+    final taken = {d.city, ...d.localCities, ...d.otherCities};
     final left = st.allCities.where((c) => !taken.contains(c)).toList();
     final pick = await showModalBottomSheet<String>(
       context: context,
@@ -117,20 +116,32 @@ class _DeliveryTabState extends State<DeliveryTab> {
     return name;
   }
 
-  Future<void> deleteRate(CityRate r) async {
-    if (await confirm(
-      context,
-      title: context.t('${context.city(r.city)} ကို ဖျက်မည်လား', 'Delete ${r.city}?'),
-      body: context.t(
-        'ဤမြို့သည် "ကျန်မြို့များ" ဈေးနှုန်းသို့ ပြန်သွားမည် (ပိတ်ထားလျှင် မပို့ပါ)။ သိမ်းမှ အတည်ဖြစ်မည်။',
-        'This city will use the "other cities" price (or not be served if that is off). Tap Save to keep the change.',
+  /// City chips with a delete cross, plus an "Add city" chip.
+  Widget cityChips(List<String> list, {String? lead}) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      if (lead != null) Chip(label: Text(context.city(lead)), avatar: const Icon(Icons.storefront_outlined, size: 18)),
+      for (final c in list)
+        InputChip(
+          label: Text(context.city(c)),
+          deleteIcon: const Icon(Icons.close_rounded, size: 18),
+          deleteButtonTooltipMessage: context.t('ဖျက်ရန်', 'Delete'),
+          onDeleted: () => up(() => list.remove(c)),
+        ),
+      ActionChip(
+        avatar: const Icon(Icons.add_rounded, size: 18, color: Brand.green),
+        label: Text(
+          context.t('မြို့ ထည့်ရန်', 'Add city'),
+          style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700),
+        ),
+        onPressed: () async {
+          final c = await pickCity();
+          if (c != null) up(() => list.add(c));
+        },
       ),
-      ok: context.t('ဖျက်မည်', 'Delete'),
-      danger: true,
-    )) {
-      up(() => d.rates.remove(r));
-    }
-  }
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +150,6 @@ class _DeliveryTabState extends State<DeliveryTab> {
     if (!all.contains(calcCity)) calcCity = all.first;
     final q = st.quote(d, calcCity, qty: 1, m: calcCod ? PayMethod.cod : PayMethod.kpay, goods: calcGoods);
     final codOk = d.cod && (!d.codLocalOnly || d.isLocal(calcCity));
-    final deleteBtn = TextButton.styleFrom(foregroundColor: Brand.red, padding: const EdgeInsets.symmetric(horizontal: 8));
 
     return Column(
       children: [
@@ -147,12 +157,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Banner2(
-                context.t(
-                  'ပို့ခ ၂ ခု နှင့် COD သတ်မှတ်ပြီး သိမ်းပါ။ အခြားရွေးစရာများ "နောက်ထပ် ရွေးစရာ" ထဲတွင် ရှိသည်။',
-                  'Set your 2 delivery fees and COD, then save. Extra choices are under "More options".',
-                ),
-              ),
+              Banner2(context.t('ပို့ခ ၂ ခု နှင့် COD သတ်မှတ်ပြီး သိမ်းပါ။', 'Set your 2 delivery fees and COD, then save.')),
 
               // 1. delivery fees (simple)
               Section(
@@ -166,12 +171,17 @@ class _DeliveryTabState extends State<DeliveryTab> {
                     onChanged: (v) => up(() {
                       d.city = v!;
                       d.localCities.remove(v);
-                      d.rates.removeWhere((r) => r.city == v);
+                      d.otherCities.remove(v);
                     }),
                   ),
-                  const SizedBox(height: 12),
-                  Text(context.t('ကိုယ့်မြို့တွင်း', 'In my city'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  Text(
+                    context.t('ဤဈေးဖြင့် ပို့သော အခြားမြို့များလည်း ထည့်နိုင်သည်', 'You can add more cities at this same price'),
+                    style: const TextStyle(color: Brand.muted, fontSize: 13),
+                  ),
                   const SizedBox(height: 8),
+                  cityChips(d.localCities, lead: d.city),
+                  const SizedBox(height: 12),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -183,6 +193,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
                       ),
                     ],
                   ),
+                  const Divider(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: !d.noOtherCities,
@@ -190,11 +201,20 @@ class _DeliveryTabState extends State<DeliveryTab> {
                     title: Text(context.t('အခြားမြို့များသို့လည်း ပို့သည်', 'Deliver to other cities')),
                     subtitle: Text(context.t('ပိတ်ထားလျှင် ကိုယ့်မြို့တွင်သာ ပို့သည်', 'Off = I deliver only in my city')),
                   ),
-                  if (!d.noOtherCities)
+                  if (!d.noOtherCities) ...[
+                    Text(
+                      d.otherCities.isEmpty
+                          ? context.t('မြို့ မထည့်ထားလျှင် မြို့အားလုံး ပို့သည်', 'No city added = I deliver to all cities')
+                          : context.t('ဤမြို့များသို့သာ ပို့သည်', 'I deliver only to these cities'),
+                      style: const TextStyle(color: Brand.muted, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    cityChips(d.otherCities),
+                    const SizedBox(height: 12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 3, child: num(context.t('ကျန်မြို့များ ပို့ခ', 'Other cities fee'), d.deliveryOther, (v) => d.deliveryOther = v)),
+                        Expanded(flex: 3, child: num(context.t('အခြားမြို့ ပို့ခ', 'Other cities fee'), d.deliveryOther, (v) => d.deliveryOther = v)),
                         const SizedBox(width: 10),
                         Expanded(
                           flex: 2,
@@ -202,13 +222,11 @@ class _DeliveryTabState extends State<DeliveryTab> {
                         ),
                       ],
                     ),
-                  if (d.rates.isNotEmpty)
-                    Text(context.t('မြို့ ${d.rates.length} ခုတွင် ကိုယ်ပိုင်ဈေး ရှိသည် ("နောက်ထပ် ရွေးစရာ")', '${d.rates.length} cities have their own price (see "More options")'),
-                        style: const TextStyle(color: Brand.muted, fontSize: 13)),
+                  ],
                 ],
               ),
 
-              // 4. COD
+              // 2. COD
               Section(
                 title: context.t('၂။ ပစ္စည်းရောက်ငွေချေ (COD)', '2. Cash on delivery (COD)'),
                 children: [
@@ -219,10 +237,8 @@ class _DeliveryTabState extends State<DeliveryTab> {
                     title: Text(context.t('COD လက်ခံသည်', 'Accept cash on delivery')),
                   ),
                   if (d.cod) ...[
-                    if (d.codPercent)
-                      text(context.t('ရာခိုင်နှုန်း', 'Percent'), d.codPct == 0 ? '' : '${d.codPct}', (v) => d.codPct = _dbl(v), hint: '2', suffix: '%')
-                    else
-                      num('COD fee', d.codFee, (v) => d.codFee = v, hint: '1000'),
+                    num(context.t('COD ကြေး', 'COD fee'), d.codFee, (v) => d.codFee = v, hint: '1000'),
+                    Tick(d.codLocalOnly, (v) => up(() => d.codLocalOnly = v), context.t('COD ကို ကိုယ့်မြို့တွင်သာ', 'COD only in my city')),
                   ],
                 ],
               ),
@@ -245,7 +261,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
                             children: [
                               Text(context.t('နောက်ထပ် ရွေးစရာ', 'More options'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                               Text(
-                                context.t('မြို့အလိုက် ပို့ခ၊ ပို့ခ အခမဲ့၊ COD %၊ တွက်စက်', 'Price per city, free delivery, COD %, calculator'),
+                                context.t('ပို့ခ အခမဲ့၊ ပို့ခ တွက်စက်', 'Free delivery, fee calculator'),
                                 style: const TextStyle(color: Brand.muted, fontSize: 13),
                               ),
                             ],
@@ -258,116 +274,6 @@ class _DeliveryTabState extends State<DeliveryTab> {
                 ),
               ),
               if (more) ...[
-                Section(
-                  title: context.t('ကိုယ့်မြို့ဈေးဖြင့် ပို့သော မြို့များ', 'Same price as my city'),
-                  children: [
-                    Text(
-                      context.t('ဤဈေးနှုန်းအတိုင်း ပို့သော အခြားမြို့များ', 'Other cities at my-city price'),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Chip(label: Text(context.city(d.city)), avatar: const Icon(Icons.storefront_outlined, size: 18)),
-                        for (final c in d.localCities)
-                          InputChip(
-                            label: Text(context.city(c)),
-                            deleteIcon: const Icon(Icons.close_rounded, size: 18),
-                            deleteButtonTooltipMessage: context.t('ဖျက်ရန်', 'Delete'),
-                            onDeleted: () => up(() => d.localCities.remove(c)),
-                          ),
-                        ActionChip(
-                          avatar: const Icon(Icons.add_rounded, size: 18, color: Brand.green),
-                          label: Text(
-                            context.t('မြို့ ထည့်ရန်', 'Add city'),
-                            style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700),
-                          ),
-                          onPressed: () async {
-                            final c = await pickCity();
-                            if (c != null) up(() => d.localCities.add(c));
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                // more: city price list
-                Section(
-                  title: context.t('မြို့အလိုက် ပို့ခ', 'Price for each city'),
-                  children: [
-                    Text(context.t('ပို့ခ မတူသော မြို့များကို ထည့်ပါ။', 'Add cities that have a different price.'), style: const TextStyle(color: Brand.muted)),
-                    const SizedBox(height: 12),
-                    for (final r in d.rates)
-                      Container(
-                        key: ObjectKey(r),
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.fromLTRB(12, 6, 4, 0),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Brand.line),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.location_city_outlined, size: 20, color: Brand.muted),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(context.city(r.city), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                                ),
-                                TextButton.icon(
-                                  style: deleteBtn,
-                                  onPressed: () => deleteRate(r),
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                                  label: Text(context.t('ဖျက်ရန်', 'Delete')),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    flex: 3,
-                                    child: num(context.t('ပို့ခ', 'Fee'), r.fee, (v) => r.fee = v, key: ValueKey('f${identityHashCode(r)}$_v')),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    flex: 2,
-                                    child: text(
-                                      context.t('ကြာချိန်', 'Days'),
-                                      r.days,
-                                      (v) => r.days = v,
-                                      hint: '2-3',
-                                      suffix: context.t('ရက်', 'days'),
-                                      key: ValueKey('d${identityHashCode(r)}$_v'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final c = await pickCity();
-                          if (c != null) up(() => d.rates.add(CityRate(c, d.deliveryOther, d.daysOther)));
-                        },
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(context.t('မြို့ ထည့်ရန်', 'Add city')),
-                      ),
-                    ),
-                  ],
-                ),
-
                 // 3. free delivery
                 Section(
                   title: context.t('ပို့ခ အခမဲ့', 'Free delivery'),
@@ -388,21 +294,6 @@ class _DeliveryTabState extends State<DeliveryTab> {
                   ],
                 ),
 
-                Section(
-                  title: context.t('COD ကြေး ပုံစံ', 'COD fee type'),
-                  children: [
-                    SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(value: false, label: Text(context.t('ပုံသေ (ကျပ်)', 'Fixed (MMK)'))),
-                        ButtonSegment(value: true, label: Text(context.t('ပစ္စည်းဖိုး၏ %', '% of goods'))),
-                      ],
-                      selected: {d.codPercent},
-                      onSelectionChanged: (v) => up(() => d.codPercent = v.first),
-                    ),
-                    const SizedBox(height: 8),
-                    Tick(d.codLocalOnly, (v) => up(() => d.codLocalOnly = v), context.t('COD ကို ကိုယ့်မြို့တွင်သာ', 'COD only in my city')),
-                  ],
-                ),
                 // calculator
                 Card(
                   color: Brand.goldLight,

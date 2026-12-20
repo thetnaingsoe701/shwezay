@@ -24,8 +24,7 @@ class Quote {
   final String days;
   final bool free; // free-delivery rule applied
   final bool gate;
-  const Quote({required this.local, required this.base, required this.extra, required this.cod, this.days = '',
-      this.free = false, this.gate = false});
+  const Quote({required this.local, required this.base, required this.extra, required this.cod, this.days = '', this.free = false, this.gate = false});
   int get ship => base + extra;
   int get total => base + extra + cod;
   static const free0 = Quote(local: true, base: 0, extra: 0, cod: 0);
@@ -36,7 +35,7 @@ const demoCode = '123456';
 
 class AppState extends ChangeNotifier {
   static const _key = 'shwezay-state-v1';
-  static const version = 5;
+  static const version = 6;
 
   String lang = 'mm';
   bool langChosen = false;
@@ -45,6 +44,7 @@ class AppState extends ChangeNotifier {
   String? sellerId;
   bool adminIn = false;
   final Set<String> guideSeen = {};
+
   /// Terms version each account accepted, keyed `buyer:id` / `seller:id`.
   final Map<String, int> termsOk = {};
 
@@ -75,6 +75,7 @@ class AppState extends ChangeNotifier {
     changed();
     return n2;
   }
+
   Map<String, int> deletedThisMonth = {};
   Map<String, Map<String, bool>> adminChecks = {};
 
@@ -107,9 +108,8 @@ class AppState extends ChangeNotifier {
   bool inDept(Product p, Dept d) => p.sub.isNotEmpty ? d.subs.any((x) => x.id == p.sub) : d.fallback.contains(p.category);
 
   /// Units sold (paid orders) per product, for "Best sellers".
-  int soldQty(String productId) => orders
-      .where((o) => o.paid)
-      .fold(0, (a, o) => a + o.items.where((x) => x.productId == productId).fold(0, (b, x) => b + x.qty));
+  int soldQty(String productId) =>
+      orders.where((o) => o.paid).fold(0, (a, o) => a + o.items.where((x) => x.productId == productId).fold(0, (b, x) => b + x.qty));
 
   /// Products for the current Home filters and search text.
   List<Product> browseList(String query) {
@@ -143,8 +143,7 @@ class AppState extends ChangeNotifier {
   List<Order> get myOrders => orders.where((o) => o.buyerId == buyerId).toList();
   List<Order> shopOrders(String sid) => orders.where((o) => o.sellerId == sid).toList();
 
-  int listedIn(String sid, String m) =>
-      products.where((p) => p.sellerId == sid && p.listed.startsWith(m)).length + (deletedThisMonth['$sid$m'] ?? 0);
+  int listedIn(String sid, String m) => products.where((p) => p.sellerId == sid && p.listed.startsWith(m)).length + (deletedThisMonth['$sid$m'] ?? 0);
 
   // ---------- persistence ----------
   static Future<AppState> load() async {
@@ -195,19 +194,31 @@ class AppState extends ChangeNotifier {
   }
 
   Map<String, dynamic> _toJson() => {
-        'v': version, 'lang': lang, 'langChosen': langChosen, 'role': role?.name, 'buyerId': buyerId,
-        'sellerId': sellerId, 'adminIn': adminIn, 'guideSeen': guideSeen.toList(), 'termsOk': termsOk,
-        'buyers': buyers.map((e) => e.toJson()).toList(), 'sellers': sellers.map((e) => e.toJson()).toList(),
-        'products': products.map((e) => e.toJson()).toList(), 'orders': orders.map((e) => e.toJson()).toList(),
-        'cart': cart.map((e) => e.toJson()).toList(), 'reports': reports.map((e) => e.toJson()).toList(),
-        'invoices': invoices.map((e) => e.toJson()).toList(), 'closedMonths': closedMonths, 'extraCities': extraCities,
-        'deletedThisMonth': deletedThisMonth, 'adminChecks': adminChecks,
-      };
+    'v': version,
+    'lang': lang,
+    'langChosen': langChosen,
+    'role': role?.name,
+    'buyerId': buyerId,
+    'sellerId': sellerId,
+    'adminIn': adminIn,
+    'guideSeen': guideSeen.toList(),
+    'termsOk': termsOk,
+    'buyers': buyers.map((e) => e.toJson()).toList(),
+    'sellers': sellers.map((e) => e.toJson()).toList(),
+    'products': products.map((e) => e.toJson()).toList(),
+    'orders': orders.map((e) => e.toJson()).toList(),
+    'cart': cart.map((e) => e.toJson()).toList(),
+    'reports': reports.map((e) => e.toJson()).toList(),
+    'invoices': invoices.map((e) => e.toJson()).toList(),
+    'closedMonths': closedMonths,
+    'extraCities': extraCities,
+    'deletedThisMonth': deletedThisMonth,
+    'adminChecks': adminChecks,
+  };
 
   void _fromJson(Map<String, dynamic> j) {
     if (j['v'] != version) throw const FormatException('old data');
-    List<T> list<T>(String k, T Function(Map<String, dynamic>) f) =>
-        (j[k] as List).map((e) => f(Map<String, dynamic>.from(e))).toList();
+    List<T> list<T>(String k, T Function(Map<String, dynamic>) f) => (j[k] as List).map((e) => f(Map<String, dynamic>.from(e))).toList();
     lang = j['lang'] ?? 'mm';
     langChosen = j['langChosen'] ?? false;
     role = j['role'] == null ? null : Role.values.byName(j['role']);
@@ -226,8 +237,7 @@ class AppState extends ChangeNotifier {
     closedMonths = List<String>.from(j['closedMonths'] ?? []);
     extraCities = List<String>.from(j['extraCities'] ?? []);
     deletedThisMonth = Map<String, int>.from(j['deletedThisMonth'] ?? {});
-    adminChecks = (j['adminChecks'] as Map? ?? {})
-        .map((k, v) => MapEntry(k as String, Map<String, bool>.from(v as Map)));
+    adminChecks = (j['adminChecks'] as Map? ?? {}).map((k, v) => MapEntry(k as String, Map<String, bool>.from(v as Map)));
   }
 
   void resetDemo() {
@@ -255,10 +265,10 @@ class AppState extends ChangeNotifier {
   }
 
   String? get _termsKey => switch (role) {
-        Role.buyer when buyerId != null => 'buyer:$buyerId',
-        Role.seller when sellerId != null => 'seller:$sellerId',
-        _ => null,
-      };
+    Role.buyer when buyerId != null => 'buyer:$buyerId',
+    Role.seller when sellerId != null => 'seller:$sellerId',
+    _ => null,
+  };
 
   /// True when the signed-in buyer/seller has not accepted the current terms.
   bool get needsTerms {
@@ -285,16 +295,14 @@ class AppState extends ChangeNotifier {
   static const _badPw = Msg('စကားဝှက် မှားနေသည်', 'Wrong password');
   static const _badCode = Msg('ကုဒ် မှားနေသည်', 'Wrong code');
 
-  bool _matches(String phone, String email, {required bool byPhone, required String value}) => byPhone
-      ? phone.isNotEmpty && normPhone(phone) == normPhone(value)
-      : email.isNotEmpty && email.toLowerCase() == value.trim().toLowerCase();
+  bool _matches(String phone, String email, {required bool byPhone, required String value}) =>
+      byPhone ? phone.isNotEmpty && normPhone(phone) == normPhone(value) : email.isNotEmpty && email.toLowerCase() == value.trim().toLowerCase();
 
   /// Log in with phone + SMS code, or email + password.
   Msg? logIn({required bool asSeller, required bool byPhone, required String id, String password = '', String code = ''}) {
     if (byPhone && asciiDigits(code.trim()) != demoCode) return _badCode;
     if (asSeller) {
-      final s = sellers.where((x) => x.status != SellerStatus.deleted &&
-          _matches(x.phone, x.email, byPhone: byPhone, value: id)).firstOrNull;
+      final s = sellers.where((x) => x.status != SellerStatus.deleted && _matches(x.phone, x.email, byPhone: byPhone, value: id)).firstOrNull;
       if (s == null) return _noAccount;
       if (!byPhone && s.password != password) return _badPw;
       sellerId = s.id;
@@ -308,26 +316,43 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  Msg? signUp({required bool asSeller, required bool byPhone, required String id, required String name,
-      String owner = '', String password = '', required String code}) {
+  Msg? signUp({
+    required bool asSeller,
+    required bool byPhone,
+    required String id,
+    required String name,
+    String owner = '',
+    String password = '',
+    required String code,
+  }) {
     if (asciiDigits(code.trim()) != demoCode) return _badCode;
-    final dup = Msg('ဤ${byPhone ? 'ဖုန်း' : ' email '}ဖြင့် အကောင့်ရှိပြီး။ "ဝင်ရန်" ကို နှိပ်ပါ။',
-        'This ${byPhone ? 'phone' : 'email'} already has an account. Tap "Log in".');
+    final dup = Msg(
+      'ဤ${byPhone ? 'ဖုန်း' : ' email '}ဖြင့် အကောင့်ရှိပြီး။ "ဝင်ရန်" ကို နှိပ်ပါ။',
+      'This ${byPhone ? 'phone' : 'email'} already has an account. Tap "Log in".',
+    );
     final phone = byPhone ? prettyPhone(id) : '';
     final email = byPhone ? '' : id.trim().toLowerCase();
     if (asSeller) {
       if (sellers.any((x) => x.status != SellerStatus.deleted && _matches(x.phone, x.email, byPhone: byPhone, value: id))) {
         return dup;
       }
-      final s = Seller(id: 's${DateTime.now().microsecondsSinceEpoch}', name: name.trim(), owner: owner.trim().isEmpty ? name.trim() : owner.trim(),
-          phone: phone, email: email, password: password, joined: month, applied: today, colour: 0xFF0E7A43);
+      final s = Seller(
+        id: 's${DateTime.now().microsecondsSinceEpoch}',
+        name: name.trim(),
+        owner: owner.trim().isEmpty ? name.trim() : owner.trim(),
+        phone: phone,
+        email: email,
+        password: password,
+        joined: month,
+        applied: today,
+        colour: 0xFF0E7A43,
+      );
       sellers.add(s);
       sellerId = s.id;
       termsOk['seller:${s.id}'] = termsVersion;
     } else {
       if (buyers.any((x) => _matches(x.phone, x.email, byPhone: byPhone, value: id))) return dup;
-      final b = Buyer(id: 'b${DateTime.now().microsecondsSinceEpoch}', name: name.trim(), phone: phone, email: email,
-          password: password);
+      final b = Buyer(id: 'b${DateTime.now().microsecondsSinceEpoch}', name: name.trim(), phone: phone, email: email, password: password);
       buyers.add(b);
       buyerId = b.id;
       termsOk['buyer:${b.id}'] = termsVersion;
@@ -444,13 +469,11 @@ class AppState extends ChangeNotifier {
   /// Price of one unit in a cart line (depends on the chosen option).
   int unitPrice(CartLine c) => product(c.productId)!.priceFor(c.size);
 
-  List<CartLine> cartFor(String sid) =>
-      cart.where((c) => visible(product(c.productId)) && product(c.productId)!.sellerId == sid).toList();
+  List<CartLine> cartFor(String sid) => cart.where((c) => visible(product(c.productId)) && product(c.productId)!.sellerId == sid).toList();
 
   /// Delivery and COD charges. Null when the seller does not deliver there that way.
   /// [kg] is the total weight; [gate] means send by bus / car gate.
-  Quote? quote(Seller s, String city,
-      {required int qty, double kg = 0, required PayMethod m, required int goods, bool gate = false}) {
+  Quote? quote(Seller s, String city, {required int qty, double kg = 0, required PayMethod m, required int goods, bool gate = false}) {
     final local = s.isLocal(city);
     int base, extra = 0;
     String days;
@@ -459,14 +482,10 @@ class AppState extends ChangeNotifier {
       base = s.gateFee;
       days = s.gateDays;
     } else {
-      final rate = local ? null : s.rates.where((r) => r.city == city).firstOrNull;
       if (local) {
         base = s.delivery;
         days = s.daysLocal;
-      } else if (rate != null) {
-        base = rate.fee;
-        days = rate.days;
-      } else if (s.noOtherCities) {
+      } else if (s.noOtherCities || (s.otherCities.isNotEmpty && !s.otherCities.contains(city))) {
         return null;
       } else {
         base = s.deliveryOther;
@@ -483,15 +502,12 @@ class AppState extends ChangeNotifier {
       base = 0;
       extra = 0;
     }
-    final cod = m == PayMethod.cod
-        ? (s.codPercent ? ((goods * s.codPct / 100) / 50).ceil() * 50 : s.codFee)
-        : 0;
+    final cod = m == PayMethod.cod ? s.codFee : 0;
     return Quote(local: local, base: base, extra: extra, cod: cod, days: days, free: free, gate: gate);
   }
 
   /// Cities a seller delivers to, for the buyer's dropdown hint.
-  bool delivers(Seller s, String city) =>
-      s.isLocal(city) || !s.noOtherCities || s.rates.any((r) => r.city == city) || s.gate;
+  bool delivers(Seller s, String city) => s.isLocal(city) || (!s.noOtherCities && (s.otherCities.isEmpty || s.otherCities.contains(city)));
 
   /// What a buyer still needs to add for free delivery, or null.
   int? freeGap(Seller s, String city, int goods) {
@@ -500,7 +516,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<PayMethod> payMethods(Seller s, String city, {required bool pickup, bool gate = false}) {
-    final w = [if (s.kpay != null) PayMethod.kpay, if (s.wave != null) PayMethod.wave];
+    final w = [for (final k in s.walletsOn) PayMethod.values.byName(k)];
     if (pickup) return [...w, PayMethod.shop];
     if (gate) return w;
     return [...w, if (s.cod && (!s.codLocalOnly || s.isLocal(city))) PayMethod.cod];
@@ -512,8 +528,16 @@ class AppState extends ChangeNotifier {
   }
 
   /// Places one order with one seller. Returns the order, or a message.
-  (Order?, Msg?) placeOrder({required Seller s, required bool pickup, required String city, required String address,
-      required PayMethod method, String? proof, String txn = '', bool gate = false}) {
+  (Order?, Msg?) placeOrder({
+    required Seller s,
+    required bool pickup,
+    required String city,
+    required String address,
+    required PayMethod method,
+    String? proof,
+    String txn = '',
+    bool gate = false,
+  }) {
     final lines = cartFor(s.id);
     if (lines.isEmpty) return (null, const Msg('ပစ္စည်းမရှိပါ', 'Nothing to pay for'));
     if (!pickup && address.trim().isEmpty) return (null, const Msg('လိပ်စာ ထည့်ပါ', 'Please enter your address'));
@@ -532,14 +556,11 @@ class AppState extends ChangeNotifier {
     final items = lines.map((c) {
       final p = product(c.productId)!;
       p.stock -= c.qty;
-      return OrderItem(productId: p.id, nameMm: p.nameMm, nameEn: p.nameEn, qty: c.qty, price: p.priceFor(c.size), size: c.size,
-          colour: c.colour);
+      return OrderItem(productId: p.id, nameMm: p.nameMm, nameEn: p.nameEn, qty: c.qty, price: p.priceFor(c.size), size: c.size, colour: c.colour);
     }).toList();
     final goods = items.fold(0, (a, x) => a + x.amount);
     final kg = lines.fold(0.0, (a, c) => a + product(c.productId)!.weight * c.qty);
-    final q = pickup
-        ? Quote.free0
-        : quote(s, city, qty: items.fold(0, (a, x) => a + x.qty), kg: kg, m: method, goods: goods, gate: gate);
+    final q = pickup ? Quote.free0 : quote(s, city, qty: items.fold(0, (a, x) => a + x.qty), kg: kg, m: method, goods: goods, gate: gate);
     if (q == null || (gate && method == PayMethod.cod)) {
       for (final c in lines) {
         product(c.productId)!.stock += c.qty;
@@ -548,20 +569,39 @@ class AppState extends ChangeNotifier {
     }
     final b = me!;
     final o = Order(
-      id: _nextOrderId(), buyerId: b.id, buyerName: b.name, buyerPhone: b.phone.isNotEmpty ? b.phone : b.email,
+      id: _nextOrderId(),
+      buyerId: b.id,
+      buyerName: b.name,
+      buyerPhone: b.phone.isNotEmpty ? b.phone : b.email,
       buyerRefund: [if (b.refundKpay.isNotEmpty) 'KBZPay ${b.refundKpay}', if (b.refundWave.isNotEmpty) 'WavePay ${b.refundWave}'].join(' · '),
-      buyerKpayQr: b.refundKpayQr, buyerWaveQr: b.refundWaveQr, sellerId: s.id, items: items, delivery: q.ship,
-      codFee: q.cod, total: goods + q.total, method: method, proof: cash ? null : proof, txn: cash ? '' : asciiDigits(txn.trim()),
-      status: cash ? OrderStatus.confirmed : OrderStatus.checking, pickup: pickup, gate: !pickup && gate,
+      buyerKpayQr: b.refundKpayQr,
+      buyerWaveQr: b.refundWaveQr,
+      sellerId: s.id,
+      items: items,
+      delivery: q.ship,
+      codFee: q.cod,
+      total: goods + q.total,
+      method: method,
+      proof: cash ? null : proof,
+      txn: cash ? '' : asciiDigits(txn.trim()),
+      status: cash ? OrderStatus.confirmed : OrderStatus.checking,
+      pickup: pickup,
+      gate: !pickup && gate,
       shipNote: pickup ? '' : [if (q.free) 'Free delivery', if (q.days.isNotEmpty) '${q.days} days'].join(' · '),
-      pickupCode: pickup ? (1000 + Random().nextInt(9000)).toString() : '', city: pickup ? s.city : city,
-      address: pickup ? 'Self-collection: ${s.pickupAddress}' : address.trim(), created: today,
-      log: [LogEntry(today, switch (method) {
-        PayMethod.shop => 'Order placed (self-collection, pay at shop)',
-        PayMethod.cod => 'Order placed (cash on delivery)',
-        PayMethod.kpay => 'Order placed, KBZPay screenshot sent',
-        PayMethod.wave => 'Order placed, WavePay screenshot sent',
-      })],
+      pickupCode: pickup ? (1000 + Random().nextInt(9000)).toString() : '',
+      city: pickup ? s.city : city,
+      address: pickup ? 'Self-collection: ${s.pickupAddress}' : address.trim(),
+      created: today,
+      log: [
+        LogEntry(today, switch (method) {
+          PayMethod.shop => 'Order placed (self-collection, pay at shop)',
+          PayMethod.cod => 'Order placed (cash on delivery)',
+          PayMethod.kpay => 'Order placed, KBZPay screenshot sent',
+          PayMethod.wave => 'Order placed, WavePay screenshot sent',
+          PayMethod.aya => 'Order placed, AYA Pay screenshot sent',
+          PayMethod.cb => 'Order placed, CB Pay screenshot sent',
+        }),
+      ],
     );
     orders.insert(0, o);
     cart.removeWhere(lines.contains);
@@ -582,14 +622,16 @@ class AppState extends ChangeNotifier {
 
   void setStatus(Order o, OrderStatus st) {
     o.status = st;
-    o.log.add(LogEntry(today, switch (st) {
-      OrderStatus.confirmed => 'Seller confirmed payment',
-      OrderStatus.notFound => 'Seller could not find the payment',
-      OrderStatus.shipped => o.pickup ? 'Ready for collection' : 'Shipped',
-      OrderStatus.delivered => o.method == PayMethod.cod ? 'Delivered, cash received' : (o.pickup ? 'Collected' : 'Delivered'),
-      OrderStatus.cancelled => 'Cancelled',
-      OrderStatus.checking => 'Checking payment',
-    }));
+    o.log.add(
+      LogEntry(today, switch (st) {
+        OrderStatus.confirmed => 'Seller confirmed payment',
+        OrderStatus.notFound => 'Seller could not find the payment',
+        OrderStatus.shipped => o.pickup ? 'Ready for collection' : 'Shipped',
+        OrderStatus.delivered => o.method == PayMethod.cod ? 'Delivered, cash received' : (o.pickup ? 'Collected' : 'Delivered'),
+        OrderStatus.cancelled => 'Cancelled',
+        OrderStatus.checking => 'Checking payment',
+      }),
+    );
     if (st == OrderStatus.cancelled) _restock(o);
     changed();
   }
@@ -644,15 +686,34 @@ class AppState extends ChangeNotifier {
   }
 
   void report({required bool aboutProduct, required String target, required String reason, required String note}) {
-    reports.insert(0, Report(id: 'R-${(8 + reports.length).toString().padLeft(2, '0')}', aboutProduct: aboutProduct,
-        target: target, reason: reason, note: note.trim().isEmpty ? '—' : note.trim(), by: me?.name ?? 'Buyer', date: today));
+    reports.insert(
+      0,
+      Report(
+        id: 'R-${(8 + reports.length).toString().padLeft(2, '0')}',
+        aboutProduct: aboutProduct,
+        target: target,
+        reason: reason,
+        note: note.trim().isEmpty ? '—' : note.trim(),
+        by: me?.name ?? 'Buyer',
+        date: today,
+      ),
+    );
     changed();
   }
 
   // ---------- seller ----------
-  Msg? submitApplication({required String city, required String contactPhone, required String kpay,
-      required String kpayName, String? kpayQr, required String wave, required String waveName, required bool cod,
-      required bool agreed, required Map<String, String?> docs}) {
+  Msg? submitApplication({
+    required String city,
+    required String contactPhone,
+    required String kpay,
+    required String kpayName,
+    String? kpayQr,
+    required String wave,
+    required String waveName,
+    required bool cod,
+    required bool agreed,
+    required Map<String, String?> docs,
+  }) {
     final s = myShop!;
     if (!validPhone(contactPhone)) return const Msg('ဆက်သွယ်ရန် ဖုန်းနံပါတ် ထည့်ပါ', 'Enter a contact phone number');
     if ((kpay.isNotEmpty && !validPhone(kpay)) || (wave.isNotEmpty && !validPhone(wave))) {
@@ -684,60 +745,40 @@ class AppState extends ChangeNotifier {
     if (!validPhone(phone)) return const Msg('Wallet နံပါတ်ကို 09 ဖြင့် စပါ', 'Wallet number must start with 09');
     if (name.trim().isEmpty) return const Msg('အကောင့်အမည် ထည့်ပါ', 'Enter the account name');
     final s = myShop!;
-    final old = kind == 'kpay' ? s.kpay : s.wave;
-    final w = Wallet(name: name.trim(), phone: prettyPhone(phone), qr: old?.qr, sample: old?.sample ?? false);
-    if (kind == 'kpay') {
-      s.kpay = w;
-    } else {
-      s.wave = w;
-    }
+    final old = s.wallet(kind);
+    s.setWallet(kind, Wallet(name: name.trim(), phone: prettyPhone(phone), qr: old?.qr, sample: old?.sample ?? false));
     changed();
     return null;
   }
 
   void setWalletQr(String kind, String img) {
     final s = myShop!;
-    final w = (kind == 'kpay' ? s.kpay : s.wave) ?? Wallet(name: s.owner, phone: s.phone);
+    final w = s.wallet(kind) ?? Wallet(name: s.owner, phone: s.phone);
     w.qr = img;
-    if (kind == 'kpay') {
-      s.kpay = w;
-    } else {
-      s.wave = w;
-    }
+    s.setWallet(kind, w);
     changed();
   }
 
   Msg? turnOffWallet(String kind) {
     final s = myShop!;
-    final other = kind == 'kpay' ? s.wave : s.kpay;
-    if (other == null && !s.cod) {
+    if (s.walletsOn.where((k) => k != kind).isEmpty && !s.cod) {
       return const Msg('ငွေလက်ခံမည့်နည်း တစ်ခု ကျန်ရမည်', 'Keep at least one way to get paid');
     }
-    if (kind == 'kpay') {
-      s.kpay = null;
-    } else {
-      s.wave = null;
-    }
+    s.setWallet(kind, null);
     changed();
     return null;
   }
 
   /// Saves all delivery settings from an edited copy of the shop.
   Msg? saveDeliverySettings(Seller d) {
-    if (d.codPercent && d.codPct > 20) return const Msg('COD % ကို 20 အောက် ထားပါ', 'Keep COD % at 20 or less');
-    final seen = <String>{d.city, ...d.localCities};
-    for (final r in d.rates) {
-      if (!seen.add(r.city)) {
-        return Msg('${r.city} ကို နှစ်ခါ ထည့်ထားသည်', '${r.city} is listed twice');
-      }
-    }
     final s = myShop!;
     s
       ..city = d.city
       ..delivery = d.delivery
       ..daysLocal = d.daysLocal.trim()
       ..localCities = [...d.localCities.where((c) => c != d.city)]
-      ..rates = [for (final r in d.rates) CityRate(r.city, r.fee, r.days.trim())]
+      ..rates = []
+      ..otherCities = [...d.otherCities.where((c) => !d.isLocal(c))]
       ..deliveryOther = d.deliveryOther
       ..daysOther = d.daysOther.trim()
       ..noOtherCities = d.noOtherCities
@@ -751,8 +792,8 @@ class AppState extends ChangeNotifier {
       ..gateFee = d.gateFee
       ..gateDays = d.gateDays.trim()
       ..gateNote = d.gateNote.trim()
-      ..cod = d.cod || (s.kpay == null && s.wave == null)
-      ..codPercent = d.codPercent
+      ..cod = d.cod || s.walletsOn.isEmpty
+      ..codPercent = false
       ..codFee = d.codFee
       ..codPct = d.codPct
       ..codLocalOnly = d.codLocalOnly;
