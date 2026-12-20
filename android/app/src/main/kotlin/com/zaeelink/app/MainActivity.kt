@@ -1,4 +1,4 @@
-package com.shwezay.app
+package com.zaeelink.app
 
 import io.flutter.embedding.android.FlutterActivity
 
