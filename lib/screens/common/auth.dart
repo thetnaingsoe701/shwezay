@@ -24,6 +24,17 @@ class _AuthScreenState extends State<AuthScreen> {
   final name = TextEditingController();
   final owner = TextEditingController();
   final phone = TextEditingController();
+  String cc = '+95';
+
+  /// The number with the chosen country code. Myanmar stays in the usual 09... form.
+  String get fullPhone {
+    final t = phone.text.replaceAll(RegExp(r'[\s\-().]'), '');
+    if (t.startsWith('+')) return t;
+    final local = t.replaceFirst(RegExp(r'^0+'), '');
+    if (local.isEmpty) return '';
+    return cc == '+95' ? '0$local' : '$cc$local';
+  }
+
   final email = TextEditingController();
   final password = TextEditingController();
   final code = TextEditingController();
@@ -47,8 +58,8 @@ class _AuthScreenState extends State<AuthScreen> {
     if (signUp && name.text.trim().isEmpty) {
       return widget.asSeller ? const Msg('ဆိုင်အမည် ထည့်ပါ', 'Enter your shop name') : const Msg('အမည် ထည့်ပါ', 'Enter your name');
     }
-    if (byPhone && !validPhone(phone.text)) {
-      return const Msg('09 (သို့) + ဖြင့်စသော ဖုန်းနံပါတ် ထည့်ပါ', 'Enter a phone number starting with 09 (or + for other countries)');
+    if (byPhone && !validPhone(fullPhone)) {
+      return const Msg('ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Enter a correct phone number');
     }
     if (!byPhone) {
       if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email.text.trim())) return const Msg('Email မှန်ကန်စွာ ထည့်ပါ', 'Enter a valid email');
@@ -61,7 +72,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!okOr(context, _check())) return;
     if (live) {
       setState(() => busy = true);
-      final m = await AppScope.read(context).sendSmsCode(phone.text);
+      final m = await AppScope.read(context).sendSmsCode(fullPhone);
       if (!mounted) return;
       setState(() => busy = false);
       if (!okOr(context, m)) return;
@@ -85,7 +96,7 @@ class _AuthScreenState extends State<AuthScreen> {
       toast(context, context.t('စည်းကမ်းချက်ကို သဘောတူပါ', 'Please agree to the terms'));
       return;
     }
-    final id = byPhone ? phone.text : email.text;
+    final id = byPhone ? fullPhone : email.text;
     if (live) {
       setState(() => busy = true);
       final m = await s.liveAuth(
@@ -156,11 +167,36 @@ class _AuthScreenState extends State<AuthScreen> {
                 if (signUp) Field(seller ? context.t('ဆိုင်အမည်', 'Shop name') : context.t('အမည်', 'Your name'), name),
                 if (signUp && seller) Field(context.t('ပိုင်ရှင်အမည် (မှတ်ပုံတင်အတိုင်း)', 'Owner name (as on NRC)'), owner),
                 if (byPhone)
-                  Field(
-                    context.t('ဖုန်းနံပါတ် (နိုင်ငံခြား +65...)', 'Phone number (other countries: +65...)'),
-                    phone,
-                    keyboard: TextInputType.phone,
-                    hint: '09xxxxxxxxx',
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 116,
+                          child: DropdownButtonFormField<String>(
+                            menuMaxHeight: 420,
+                            initialValue: cc,
+                            isExpanded: true,
+                            decoration: InputDecoration(labelText: context.t('နိုင်ငံ', 'Country')),
+                            items: [for (final c in phoneCountries) DropdownMenuItem(value: c.$2, child: Text('${c.$1} ${c.$2}'))],
+                            selectedItemBuilder: (_) => [for (final c in phoneCountries) Text('${c.$1} ${c.$2}')],
+                            onChanged: (v) => setState(() => cc = v ?? '+95'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: phone,
+                            keyboardType: TextInputType.phone,
+                            decoration: InputDecoration(
+                              labelText: context.t('ဖုန်းနံပါတ်', 'Phone number'),
+                              hintText: cc == '+95' ? '09 xxx xxx xxx' : '9xxx xxxx',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   )
                 else ...[
                   Field('Email', email, keyboard: TextInputType.emailAddress),
@@ -315,3 +351,37 @@ class _AdminLoginState extends State<AdminLogin> {
     );
   }
 }
+
+/// Countries in the phone picker (flag, code, name). Myanmar first.
+/// SMS only reaches countries allowed in Firebase > Authentication > Settings > SMS region policy.
+const phoneCountries = [
+  ('🇲🇲', '+95', 'Myanmar'),
+  ('🇸🇬', '+65', 'Singapore'),
+  ('🇹🇭', '+66', 'Thailand'),
+  ('🇲🇾', '+60', 'Malaysia'),
+  ('🇰🇷', '+82', 'South Korea'),
+  ('🇯🇵', '+81', 'Japan'),
+  ('🇨🇳', '+86', 'China'),
+  ('🇹🇼', '+886', 'Taiwan'),
+  ('🇭🇰', '+852', 'Hong Kong'),
+  ('🇲🇴', '+853', 'Macau'),
+  ('🇮🇳', '+91', 'India'),
+  ('🇧🇩', '+880', 'Bangladesh'),
+  ('🇱🇦', '+856', 'Laos'),
+  ('🇰🇭', '+855', 'Cambodia'),
+  ('🇻🇳', '+84', 'Vietnam'),
+  ('🇮🇩', '+62', 'Indonesia'),
+  ('🇵🇭', '+63', 'Philippines'),
+  ('🇧🇳', '+673', 'Brunei'),
+  ('🇦🇪', '+971', 'UAE'),
+  ('🇶🇦', '+974', 'Qatar'),
+  ('🇸🇦', '+966', 'Saudi Arabia'),
+  ('🇰🇼', '+965', 'Kuwait'),
+  ('🇦🇺', '+61', 'Australia'),
+  ('🇳🇿', '+64', 'New Zealand'),
+  ('🇬🇧', '+44', 'United Kingdom'),
+  ('🇩🇪', '+49', 'Germany'),
+  ('🇫🇷', '+33', 'France'),
+  ('🇮🇱', '+972', 'Israel'),
+  ('🇺🇸', '+1', 'USA / Canada'),
+];
