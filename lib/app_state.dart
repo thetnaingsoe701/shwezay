@@ -1184,8 +1184,22 @@ class AppState extends ChangeNotifier {
 
   /// Sends a real SMS code (Firebase phone sign-in).
   Future<Msg?> sendSmsCode(String phone) async {
-    final done = Completer<Msg?>();
+    final first = await _sendSms(phone);
+    if (first == null || !_retryWithRecaptcha.contains(first.$2)) return first?.$1;
+    // Google couldn't vouch for this device (e.g. an emulator): use the web "I'm not a robot" check instead.
+    try {
+      await Cloud.auth.setSettings(forceRecaptchaFlow: true);
+    } catch (_) {}
+    return (await _sendSms(phone))?.$1;
+  }
+
+  static const _retryWithRecaptcha = {'app-not-authorized', 'missing-client-identifier', 'invalid-app-credential', 'captcha-check-failed'};
+
+  /// Sends the code. On failure gives the message and the Firebase error code.
+  Future<(Msg, String)?> _sendSms(String phone) async {
+    final done = Completer<(Msg, String)?>();
     _autoCred = null;
+    (Msg, String) fail(Object e) => (_authMsg(e), e is FirebaseAuthException ? e.code : '');
     try {
       await Cloud.auth.verifyPhoneNumber(
         phoneNumber: Cloud.e164(normPhone(phone)),
@@ -1196,7 +1210,7 @@ class AppState extends ChangeNotifier {
           if (!done.isCompleted) done.complete(null);
         },
         verificationFailed: (e) {
-          if (!done.isCompleted) done.complete(_authMsg(e));
+          if (!done.isCompleted) done.complete(fail(e));
         },
         codeSent: (id, token) {
           _verId = id;
@@ -1206,7 +1220,7 @@ class AppState extends ChangeNotifier {
         codeAutoRetrievalTimeout: (id) => _verId = id,
       );
     } catch (e) {
-      if (!done.isCompleted) done.complete(_authMsg(e));
+      if (!done.isCompleted) done.complete(fail(e));
     }
     return done.future;
   }
