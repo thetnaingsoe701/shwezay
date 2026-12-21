@@ -144,8 +144,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 6),
                   Text(
                     context.t(
-                      'ရောင်းသူအကောင့်ကို သီးခြားဖွင့်ရပြီး မှတ်ပုံတင် + selfie စစ်ဆေးပါသည်။ လက်ရှိတွင် ရောင်းချခြင်း အခမဲ့။',
-                      'Seller accounts are separate and need an NRC and selfie check. Selling is free for now.',
+                      'ရောင်းသူအကောင့်ကို သီးခြားဖွင့်ရပြီး မှတ်ပုံတင် စစ်ဆေးပါသည်။ လက်ရှိတွင် ရောင်းချခြင်း အခမဲ့။',
+                      'Seller accounts are separate and need an NRC check. Selling is free for now.',
                     ),
                   ),
                   const SizedBox(height: 10),

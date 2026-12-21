@@ -62,7 +62,7 @@ class PrivacyPage extends StatelessWidget {
       context.t('ကောက်ယူသော အချက်အလက်', 'What we collect'),
       [
         context.t('အမည်၊ ဖုန်းနံပါတ် သို့မဟုတ် email၊ ပို့ရမည့်လိပ်စာ', 'Name, phone number or email, delivery address'),
-        context.t('ရောင်းသူများ: မှတ်ပုံတင် ဓာတ်ပုံ၊ selfie၊ ငွေလက်ခံ wallet နံပါတ် နှင့် QR', 'Sellers: NRC photos, selfie, payment wallet numbers and QR'),
+        context.t('ရောင်းသူများ: မှတ်ပုံတင် ဓာတ်ပုံ၊ ငွေလက်ခံ wallet နံပါတ် နှင့် QR', 'Sellers: NRC photos, payment wallet numbers and QR'),
         context.t('အော်ဒါများ နှင့် ငွေလွှဲ screenshot', 'Orders and payment screenshots'),
       ],
     ),
@@ -218,8 +218,8 @@ List<(String, List<String>)> generalTerms(BuildContext context) => [
         'Sellers are responsible for the quality, safety, legality and delivery of their goods.',
       ),
       context.t(
-        'ရောင်းသူကို ဖုန်း OTP၊ မှတ်ပုံတင်၊ selfie ဖြင့် စစ်ဆေးသော်လည်း ရောင်းသူ၏ အပြုအမူအားလုံးကို Zaeelink က အာမမခံနိုင်ပါ။',
-        'Zaeelink checks sellers\' phone, NRC and selfie, but cannot guarantee how every seller behaves.',
+        'ရောင်းသူကို ဖုန်း OTP နှင့် မှတ်ပုံတင်ဖြင့် စစ်ဆေးသော်လည်း ရောင်းသူ၏ အပြုအမူအားလုံးကို Zaeelink က အာမမခံနိုင်ပါ။',
+        'Zaeelink checks sellers\' phone and NRC, but cannot guarantee how every seller behaves.',
       ),
       context.t(
         'ဥပဒေက ခွင့်ပြုသလောက် Zaeelink သည် ဝယ်သူနှင့် ရောင်းသူကြား အရောင်းအဝယ်မှ ဖြစ်သော ဆုံးရှုံးမှုအတွက် တာဝန်မရှိပါ။',
@@ -342,8 +342,8 @@ List<(String, List<String>)> sellerTerms(BuildContext context) => [
     context.t('ရောင်းသူ စစ်ဆေးခြင်း', 'Seller verification'),
     [
       context.t(
-        'ဖုန်း OTP၊ မှတ်ပုံတင် အရှေ့/အနောက် ဓာတ်ပုံ နှင့် selfie ကို မှန်ကန်စွာ ပေးရမည်။ အက်ဒမင် အတည်ပြုမှ ရောင်းနိုင်သည်။',
-        'Give a real phone (OTP), both sides of your NRC and a selfie. You can sell only after admin approves.',
+        'ဖုန်း OTP နှင့် မှတ်ပုံတင် အရှေ့/အနောက် ဓာတ်ပုံကို မှန်ကန်စွာ ပေးရမည်။ အက်ဒမင် အတည်ပြုမှ ရောင်းနိုင်သည်။',
+        'Give a real phone (OTP) and both sides of your NRC. You can sell only after admin approves.',
       ),
       context.t(
         'Wallet အကောင့်အမည်သည် မှတ်ပုံတင်ပါ အမည် သို့မဟုတ် ဆိုင်အမည်နှင့် ကိုက်ညီရမည်။',
@@ -590,7 +590,7 @@ Future<void> showGuide(BuildContext context, Role role) {
       (
         Icons.verified_user_outlined,
         context.t('ရောင်းသူ စစ်ပါ', 'Check sellers'),
-        context.t('မှတ်ပုံတင်၊ selfie၊ wallet အမည် စစ်ပြီး ✓ ၃ ခု ပြည့်မှ အတည်ပြုပါ။', 'Check NRC, selfie and wallet name. Approve after all 3 ticks.'),
+        context.t('မှတ်ပုံတင် နှင့် wallet အမည် စစ်ပြီး ✓ ၃ ခု ပြည့်မှ အတည်ပြုပါ။', 'Check NRC and wallet name. Approve after all 3 ticks.'),
       ),
       (
         Icons.flag_outlined,

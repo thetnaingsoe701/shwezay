@@ -754,6 +754,9 @@ class AppState extends ChangeNotifier {
     if (kpay.isEmpty && wave.isEmpty && !cod) {
       return const Msg('ငွေလက်ခံမည့်နည်း တစ်ခု အနည်းဆုံး ထည့်ပါ', 'Add at least one way to get paid');
     }
+    if (live && (docs['nrcf'] == null || docs['nrcb'] == null)) {
+      return const Msg('မှတ်ပုံတင် အရှေ့ နှင့် အနောက် ဓာတ်ပုံ ထည့်ပါ', 'Add photos of the front and back of your NRC');
+    }
     if (!agreed) return const Msg('ရောင်းသူ စည်းကမ်းချက်များကို သဘောတူပါ', 'Please agree to the Seller terms');
     s
       ..city = city

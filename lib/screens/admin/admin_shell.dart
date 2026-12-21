@@ -122,8 +122,6 @@ class _Sellers extends StatelessWidget {
                       doc(s.docs['nrcf'], context.t('မှတ်ပုံတင် အရှေ့', 'NRC front'), Icons.badge_outlined),
                       const SizedBox(width: 8),
                       doc(s.docs['nrcb'], context.t('မှတ်ပုံတင် အနောက်', 'NRC back'), Icons.badge_outlined),
-                      const SizedBox(width: 8),
-                      doc(s.docs['selfie'], 'Selfie + NRC', Icons.face_outlined),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -131,7 +129,7 @@ class _Sellers extends StatelessWidget {
                     if (s.wallet(k) != null || k == 'kpay' || k == 'wave')
                       KV(walletNames[k]!, s.wallet(k) == null ? '—' : '${s.wallet(k)!.phone} · ${s.wallet(k)!.name}'),
                   for (final (k, l) in [
-                    ('a', context.t('မှတ်ပုံတင်ပေါ်မှ မျက်နှာ နှင့် selfie တူသည်', 'NRC photo matches the selfie')),
+                    ('a', context.t('မှတ်ပုံတင် ဓာတ်ပုံ ရှင်းလင်းပြီး ပိုင်ရှင်အမည် ကိုက်ညီသည်', 'NRC photos are clear and match the owner name')),
                     ('b', context.t('ဖုန်း OTP အတည်ပြုပြီး၊ wallet အမည် = မှတ်ပုံတင်အမည်', 'Phone OTP verified, wallet name matches NRC name')),
                     ('c', context.t('ဖုန်း/video ဖြင့် ဆက်သွယ်စစ်ဆေးပြီး', 'Phone or video call done')),
                   ])
@@ -192,7 +190,7 @@ class _Sellers extends StatelessWidget {
   }
 
   Future<void> _reject(BuildContext context, AppState st, Seller s) async {
-    final reason = TextEditingController(text: context.t('Selfie နှင့် မှတ်ပုံတင် မကိုက်ညီပါ', 'Selfie does not match NRC'));
+    final reason = TextEditingController(text: context.t('မှတ်ပုံတင် ဓာတ်ပုံ မရှင်းလင်းပါ', 'NRC photos are not clear'));
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(

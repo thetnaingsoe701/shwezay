@@ -386,7 +386,7 @@ class ShopPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Banner2(
-                    context.t('Zaeelink က ဖုန်း OTP၊ မှတ်ပုံတင် နှင့် selfie ကို စစ်ဆေးပြီးဖြစ်သည်။', 'Zaeelink checked this seller\'s phone, NRC and selfie.'),
+                    context.t('Zaeelink က ဖုန်း OTP နှင့် မှတ်ပုံတင်ကို စစ်ဆေးပြီးဖြစ်သည်။', 'Zaeelink checked this seller\'s phone and NRC.'),
                     tone: Tone.ok,
                   ),
                   Wrap(spacing: 8, runSpacing: 8, children: payTags(context, sel)),

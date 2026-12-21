@@ -37,7 +37,7 @@ class _ApplyPageState extends State<ApplyPage> {
   final wave = TextEditingController();
   final waveName = TextEditingController();
   String? kpayQr;
-  bool cod = true;
+  final bool cod = false; // COD can be turned on later in Shop > Delivery.
   bool agree = false;
   final docs = <String, String?>{};
 
@@ -73,9 +73,7 @@ class _ApplyPageState extends State<ApplyPage> {
                   color: Colors.white,
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: docs[k] != null
-                    ? Img64(docs[k]!)
-                    : Icon(k == 'selfie' ? Icons.face_retouching_natural : Icons.badge_outlined, color: Brand.muted, size: 32),
+                child: docs[k] != null ? Img64(docs[k]!) : Icon(Icons.badge_outlined, color: Brand.muted, size: 32),
               ),
             ),
           ),
@@ -112,14 +110,12 @@ class _ApplyPageState extends State<ApplyPage> {
           ),
           const SizedBox(height: 12),
           Field(context.t('ဆက်သွယ်ရန် ဖုန်း (ဝယ်သူများ မြင်ရမည်)', 'Contact phone (buyers see this)'), phone, keyboard: TextInputType.phone, hint: '09 ...'),
-          StepTitle(2, context.t('မှတ်ပုံတင် နှင့် selfie', 'NRC and selfie')),
+          StepTitle(2, context.t('မှတ်ပုံတင်', 'NRC')),
           Row(
             children: [
               doc('nrcf', context.t('မှတ်ပုံတင် အရှေ့', 'NRC front')),
               const SizedBox(width: 8),
               doc('nrcb', context.t('မှတ်ပုံတင် အနောက်', 'NRC back')),
-              const SizedBox(width: 8),
-              doc('selfie', context.t('မှတ်ပုံတင်ကိုင် selfie', 'Selfie with NRC')),
             ],
           ),
           StepTitle(3, context.t('ငွေလက်ခံမည့် wallet', 'Where buyers pay you')),
@@ -150,7 +146,6 @@ class _ApplyPageState extends State<ApplyPage> {
             style: const TextStyle(color: Brand.muted, fontSize: 12),
           ),
           const SizedBox(height: 8),
-          Tick(cod, (v) => setState(() => cod = v), context.t('COD (ပစ္စည်းရောက်ငွေချေ) လက်ခံသည်', 'Accept cash on delivery')),
           Tick(
             agree,
             (v) => setState(() => agree = v),
@@ -167,7 +162,8 @@ class _ApplyPageState extends State<ApplyPage> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(context.t('Demo: ပုံမတင်လည်း ပို့နိုင်သည်။', 'Demo: you can send without photos.'), style: const TextStyle(color: Brand.muted, fontSize: 13)),
+          if (!st.live)
+            Text(context.t('Demo: ပုံမတင်လည်း ပို့နိုင်သည်။', 'Demo: you can send without photos.'), style: const TextStyle(color: Brand.muted, fontSize: 13)),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: () {
@@ -219,8 +215,8 @@ class ReviewPage extends StatelessWidget {
             rejected
                 ? (s.rejectReason ?? '')
                 : context.t(
-                    'အက်ဒမင် က မှတ်ပုံတင်၊ selfie နှင့် wallet အမည်ကို စစ်ပြီး ၁–၂ ရက်အတွင်း ဖုန်းဆက်ပါမည်။',
-                    'Admin will check your NRC, selfie and wallet name, and call you within 1 to 2 days.',
+                    'အက်ဒမင် က မှတ်ပုံတင် နှင့် wallet အမည်ကို စစ်ပြီး ၁–၂ ရက်အတွင်း ဖုန်းဆက်ပါမည်။',
+                    'Admin will check your NRC and wallet name, and call you within 1 to 2 days.',
                   ),
             textAlign: TextAlign.center,
             style: const TextStyle(color: Brand.muted, height: 1.5),
