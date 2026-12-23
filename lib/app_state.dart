@@ -310,16 +310,15 @@ class AppState extends ChangeNotifier {
 
   /// Log in with phone + SMS code, or email + password.
   Msg? logIn({required bool asSeller, required bool byPhone, required String id, String password = '', String code = ''}) {
-    if (byPhone && asciiDigits(code.trim()) != demoCode) return _badCode;
     if (asSeller) {
       final s = sellers.where((x) => x.status != SellerStatus.deleted && _matches(x.phone, x.email, byPhone: byPhone, value: id)).firstOrNull;
       if (s == null) return _noAccount;
-      if (!byPhone && s.password != password) return _badPw;
+      if (s.password != password) return _badPw;
       sellerId = s.id;
     } else {
       final b = buyers.where((x) => _matches(x.phone, x.email, byPhone: byPhone, value: id)).firstOrNull;
       if (b == null) return _noAccount;
-      if (!byPhone && b.password != password) return _badPw;
+      if (b.password != password) return _badPw;
       buyerId = b.id;
     }
     changed();
@@ -333,9 +332,9 @@ class AppState extends ChangeNotifier {
     required String name,
     String owner = '',
     String password = '',
-    required String code,
+    String code = '',
   }) {
-    if (asciiDigits(code.trim()) != demoCode) return _badCode;
+    if (!byPhone && asciiDigits(code.trim()) != demoCode) return _badCode;
     final dup = Msg(
       'ဤ${byPhone ? 'ဖုန်း' : ' email '}ဖြင့် အကောင့်ရှိပြီး။ "ဝင်ရန်" ကို နှိပ်ပါ။',
       'This ${byPhone ? 'phone' : 'email'} already has an account. Tap "Log in".',
@@ -1000,9 +999,6 @@ class AppState extends ChangeNotifier {
 
   Sync? _sync;
   Map<String, Map<String, String?>> _privDocs = {}; // seller id -> NRC/selfie photos (owner + admin only)
-  String? _verId;
-  int? _resendToken;
-  PhoneAuthCredential? _autoCred;
 
   Map<String, dynamic> _localJson() => {
     'lang': lang,
@@ -1186,49 +1182,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Sends a real SMS code (Firebase phone sign-in).
-  Future<Msg?> sendSmsCode(String phone) async {
-    final first = await _sendSms(phone);
-    if (first == null || !_retryWithRecaptcha.contains(first.$2)) return first?.$1;
-    // Google couldn't vouch for this device (e.g. an emulator): use the web "I'm not a robot" check instead.
-    try {
-      await Cloud.auth.setSettings(forceRecaptchaFlow: true);
-    } catch (_) {}
-    return (await _sendSms(phone))?.$1;
-  }
-
-  static const _retryWithRecaptcha = {'app-not-authorized', 'missing-client-identifier', 'invalid-app-credential', 'captcha-check-failed'};
-
-  /// Sends the code. On failure gives the message and the Firebase error code.
-  Future<(Msg, String)?> _sendSms(String phone) async {
-    final done = Completer<(Msg, String)?>();
-    _autoCred = null;
-    (Msg, String) fail(Object e) => (_authMsg(e), e is FirebaseAuthException ? e.code : '');
-    try {
-      await Cloud.auth.verifyPhoneNumber(
-        phoneNumber: Cloud.e164(normPhone(phone)),
-        forceResendingToken: _resendToken,
-        timeout: const Duration(seconds: 60),
-        verificationCompleted: (cred) {
-          _autoCred = cred;
-          if (!done.isCompleted) done.complete(null);
-        },
-        verificationFailed: (e) {
-          if (!done.isCompleted) done.complete(fail(e));
-        },
-        codeSent: (id, token) {
-          _verId = id;
-          _resendToken = token;
-          if (!done.isCompleted) done.complete(null);
-        },
-        codeAutoRetrievalTimeout: (id) => _verId = id,
-      );
-    } catch (e) {
-      if (!done.isCompleted) done.complete(fail(e));
-    }
-    return done.future;
-  }
-
-  /// Real log in / sign up. Phone needs [sendSmsCode] first; email uses the password.
+  /// Real log in / sign up with a password. A phone number is turned into a hidden login name (see [Cloud.phoneLogin]).
   Future<Msg?> liveAuth({
     required bool asSeller,
     required bool signUp,
@@ -1241,14 +1195,9 @@ class AppState extends ChangeNotifier {
   }) async {
     try {
       UserCredential uc;
-      if (byPhone) {
-        final typed = asciiDigits(code.trim());
-        if (typed.isEmpty && _autoCred == null) return _badCode;
-        if (typed.isNotEmpty && _verId == null) return const Msg('"SMS ကုဒ် ပို့မည်" ကို အရင်နှိပ်ပါ', 'Tap "Send SMS code" first');
-        final cred = typed.isEmpty ? _autoCred! : PhoneAuthProvider.credential(verificationId: _verId!, smsCode: typed);
-        uc = await Cloud.auth.signInWithCredential(cred);
-      } else {
-        final email = id.trim().toLowerCase();
+      {
+        // Phone + password: the phone number becomes a hidden login name (no SMS needed).
+        final email = byPhone ? Cloud.phoneLogin(normPhone(id)) : id.trim().toLowerCase();
         if (signUp) {
           try {
             uc = await Cloud.auth.createUserWithEmailAndPassword(email: email, password: password);

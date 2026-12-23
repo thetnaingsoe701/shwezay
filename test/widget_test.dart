@@ -36,7 +36,7 @@ void main() {
   test('terms: asked once, again after a version change', () async {
     final s = await fresh();
     s.chooseRole(Role.buyer);
-    s.logIn(asSeller: false, byPhone: true, id: '09450123456', code: '123456');
+    s.logIn(asSeller: false, byPhone: true, id: '09450123456', password: 'demo123');
     expect(s.needsTerms, isTrue); // demo account never accepted
     s.acceptTerms();
     expect(s.needsTerms, isFalse);
@@ -87,7 +87,7 @@ void main() {
     expect(redmi.priceFor('256GB'), 520000);
     expect(redmi.minPrice, 460000);
     expect(s.addToCart(redmi, 1, '', 'Black')!.en, 'Please choose storage');
-    expect(s.logIn(asSeller: false, byPhone: true, id: '09450123456', code: '123456'), isNull);
+    expect(s.logIn(asSeller: false, byPhone: true, id: '09450123456', password: 'demo123'), isNull);
     s.cart.clear();
     expect(s.addToCart(redmi, 1, '128GB', 'Black'), isNull);
     final (o, err) = s.placeOrder(s: s.seller('s2')!, pickup: false, city: 'Mandalay', address: 'x', method: PayMethod.kpay, proof: 'sample', txn: '123456');
@@ -98,7 +98,7 @@ void main() {
 
   test('buyer places a pickup order and seller hands over with the code', () async {
     final s = await fresh();
-    expect(s.logIn(asSeller: false, byPhone: true, id: '၀၉ ၄၅၀ ၁၂၃ ၄၅၆', code: '123456'), isNull);
+    expect(s.logIn(asSeller: false, byPhone: true, id: '၀၉ ၄၅၀ ၁၂၃ ၄၅၆', password: 'demo123'), isNull);
     final (o, err) = s.placeOrder(s: s.seller('s1')!, pickup: true, city: 'Yangon', address: '', method: PayMethod.shop);
     expect(err, isNull);
     expect(o!.total, 12000);
@@ -135,7 +135,7 @@ void main() {
 
   test('banned items are blocked', () async {
     final s = await fresh();
-    s.logIn(asSeller: true, byPhone: true, id: '09777111222', code: '123456');
+    s.logIn(asSeller: true, byPhone: true, id: '09777111222', password: 'demo123');
     final p = Product(id: 'x', sellerId: 's1', nameMm: 'Beer', nameEn: 'Beer can', price: 1000, stock: 1, category: 'food', listed: s.today);
     expect(s.saveProduct(null, p), isNotNull);
   });

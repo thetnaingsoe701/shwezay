@@ -17,6 +17,9 @@ class Cloud {
   static User? get user => enabled ? auth.currentUser : null;
 
   /// 09xxxxxxxx -> +959xxxxxxxx; numbers that start with + stay as they are.
+  /// Hidden email-style login name for phone + password accounts, e.g. 959450123456@phone.zaeelink.app.
+  static String phoneLogin(String phone) => '${e164(phone).substring(1)}@phone.zaeelink.app';
+
   static String e164(String phone) {
     final v = phone.replaceAll(RegExp(r'[\s\-().]'), '');
     if (v.startsWith('+')) return v;

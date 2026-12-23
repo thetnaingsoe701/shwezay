@@ -40,8 +40,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final code = TextEditingController();
 
   bool get live => AppScope.read(context).live;
-  // Real app: phone uses an SMS code; email uses only the password.
-  bool get needCode => byPhone || (signUp && !live);
+  // Phone and email both log in with a password. Only the demo asks an email code at sign-up.
+  bool get needCode => !byPhone && signUp && !live;
 
   @override
   void initState() {
@@ -61,25 +61,13 @@ class _AuthScreenState extends State<AuthScreen> {
     if (byPhone && !validPhone(fullPhone)) {
       return const Msg('ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Enter a correct phone number');
     }
-    if (!byPhone) {
-      if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email.text.trim())) return const Msg('Email မှန်ကန်စွာ ထည့်ပါ', 'Enter a valid email');
-      if (password.text.length < 6) return const Msg('စကားဝှက် အနည်းဆုံး ၆ လုံး', 'Password needs 6+ characters');
-    }
+    if (!byPhone && !RegExp(r'^\S+@\S+\.\S+$').hasMatch(email.text.trim())) return const Msg('Email မှန်ကန်စွာ ထည့်ပါ', 'Enter a valid email');
+    if (password.text.length < 6) return const Msg('စကားဝှက် အနည်းဆုံး ၆ လုံး', 'Password needs 6+ characters');
     return null;
   }
 
   Future<void> _sendCode() async {
     if (!okOr(context, _check())) return;
-    if (live) {
-      setState(() => busy = true);
-      final m = await AppScope.read(context).sendSmsCode(fullPhone);
-      if (!mounted) return;
-      setState(() => busy = false);
-      if (!okOr(context, m)) return;
-      setState(() => codeSent = true);
-      toast(context, context.t('SMS ကုဒ် ပို့ပြီး', 'SMS code sent'));
-      return;
-    }
     setState(() => codeSent = true);
     toast(
       context,
@@ -198,10 +186,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       ],
                     ),
                   )
-                else ...[
+                else
                   Field('Email', email, keyboard: TextInputType.emailAddress),
-                  Field(context.t('စကားဝှက် (အနည်းဆုံး ၆ လုံး)', 'Password (6+ characters)'), password, obscure: true),
-                ],
+                Field(context.t('စကားဝှက် (အနည်းဆုံး ၆ လုံး)', 'Password (6+ characters)'), password, obscure: true),
                 if (needCode && codeSent)
                   Field(
                     '${byPhone ? context.t('SMS ကုဒ်', 'SMS code') : context.t('Email အတည်ပြုကုဒ်', 'Email code')}${s.live ? '' : ' (demo: 123456)'}',
@@ -236,11 +223,19 @@ class _AuthScreenState extends State<AuthScreen> {
                   )
                 else
                   FilledButton(onPressed: _submit, child: Text(signUp ? context.t('အကောင့်ဖွင့်မည်', 'Create account') : context.t('ဝင်မည်', 'Log in'))),
-                if (needCode && codeSent && byPhone && s.live && !busy)
-                  TextButton(onPressed: _sendCode, child: Text(context.t('ကုဒ် ပြန်ပို့ရန်', 'Send the code again'))),
-                if (!signUp && !byPhone)
+                if (!signUp)
                   TextButton(
                     onPressed: () async {
+                      if (byPhone) {
+                        toast(
+                          context,
+                          context.t(
+                            'ဖုန်းဖြင့်ဖွင့်ထားသော အကောင့်၏ စကားဝှက် ပြန်ယူရန် Zaeelink အကူအညီ (Help) သို့ ဆက်သွယ်ပါ။',
+                            'For a phone account, contact Zaeelink help to reset your password.',
+                          ),
+                        );
+                        return;
+                      }
                       if (!s.live) {
                         toast(
                           context,
