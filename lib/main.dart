@@ -11,6 +11,7 @@ import 'screens/common/auth.dart';
 import 'screens/common/welcome.dart';
 import 'screens/seller/seller_gate.dart';
 import 'theme.dart';
+import 'screens/common/password.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,6 +61,8 @@ class Root extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     if (!s.langChosen) return const LanguagePicker();
+    final signedIn = (s.role == Role.buyer && s.me != null) || (s.role == Role.seller && s.myShop != null);
+    if (s.mustChangePw && signedIn) return const ChangePasswordPage(forced: true);
     return switch (s.role) {
       null => const Welcome(),
       Role.buyer => s.me == null ? const AuthScreen(asSeller: false) : const BuyerShell(),

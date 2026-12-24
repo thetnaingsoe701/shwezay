@@ -7,6 +7,7 @@ import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../common/legal.dart';
+import '../common/password.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -40,6 +41,11 @@ class _AdminShellState extends State<AdminShell> {
         appBar: AppBar(
           title: Text('Admin · ${titles[tab]}'),
           actions: [
+            IconButton(
+              tooltip: context.t('စကားဝှက် ပြန်သတ်မှတ်ရန်', 'Reset a password'),
+              onPressed: () => showAdminResetPassword(context),
+              icon: const Icon(Icons.lock_reset_rounded),
+            ),
             IconButton(tooltip: context.t('ထွက်မည်', 'Log out'), onPressed: () => st.chooseRole(null), icon: const Icon(Icons.logout_rounded)),
             const LangButton(),
           ],

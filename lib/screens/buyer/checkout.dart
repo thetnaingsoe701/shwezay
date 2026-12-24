@@ -22,6 +22,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   String? proof;
   bool agree = false;
   final address = TextEditingController();
+  final phone = TextEditingController();
   final txn = TextEditingController();
 
   @override
@@ -30,6 +31,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final me = AppScope.read(context).me!;
     city = AppScope.read(context).allCities.contains(me.city) ? me.city : 'Yangon';
     address.text = me.address;
+    phone.text = me.contactPhone.isNotEmpty ? me.contactPhone : me.phone;
   }
 
   @override
@@ -100,6 +102,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
           StepTitle(
             ++step,
             sel.pickup ? context.t('ပို့ခြင်း သို့မဟုတ် ကိုယ်တိုင်လာယူ', 'Delivery or self-collection') : context.t('ပို့ရမည့်လိပ်စာ', 'Delivery address'),
+          ),
+          Field(
+            context.t('ဆက်သွယ်ရန် ဖုန်းနံပါတ်', 'Contact phone number'),
+            phone,
+            keyboard: TextInputType.phone,
+            hint: context.t('ရောင်းသူက ဤနံပါတ်ဖြင့် ဆက်သွယ်ပါမည်', 'The seller will call you on this number'),
           ),
           if (sel.pickup)
             Padding(
@@ -230,7 +238,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       toast(context, context.t('သတိပေးချက်ကို အမှန်ခြစ်ပါ', 'Please tick the direct-payment notice'));
                       return;
                     }
-                    final (o, err) = s.placeOrder(s: sel, pickup: pk, city: city, address: address.text, method: m, proof: proof, txn: txn.text);
+                    final (o, err) = s.placeOrder(
+                      s: sel,
+                      pickup: pk,
+                      city: city,
+                      address: address.text,
+                      phone: phone.text,
+                      method: m,
+                      proof: proof,
+                      txn: txn.text,
+                    );
                     if (!okOr(context, err)) return;
                     toast(
                       context,

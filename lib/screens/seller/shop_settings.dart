@@ -7,6 +7,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../common/legal.dart';
 import 'delivery_settings.dart';
+import '../common/password.dart';
 
 class ShopSettings extends StatelessWidget {
   const ShopSettings({super.key});
@@ -118,6 +119,11 @@ class _InfoTabState extends State<_InfoTab> {
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPage())),
               ),
               link(Icons.swap_horiz_rounded, context.t('ဝယ်သူ/ရောင်းသူ ပြောင်းရန်', 'Switch buyer / seller'), () => st.chooseRole(null)),
+              link(
+                Icons.lock_outline_rounded,
+                context.t('စကားဝှက် ပြောင်းရန်', 'Change password'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordPage())),
+              ),
               link(Icons.logout_rounded, context.t('ထွက်မည်', 'Log out'), st.logOut),
               link(Icons.delete_forever_outlined, context.t('ရောင်းသူအကောင့် ဖျက်မည်', 'Delete seller account'), () async {
                 if (await confirm(

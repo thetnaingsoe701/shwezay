@@ -352,7 +352,7 @@ class EmptyState extends StatelessWidget {
   );
 }
 
-class Field extends StatelessWidget {
+class Field extends StatefulWidget {
   final String label;
   final TextEditingController controller;
   final TextInputType? keyboard;
@@ -363,16 +363,33 @@ class Field extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   const Field(this.label, this.controller, {super.key, this.keyboard, this.hint, this.maxLines = 1, this.obscure = false, this.maxLength, this.onChanged});
   @override
+  State<Field> createState() => _FieldState();
+}
+
+class _FieldState extends State<Field> {
+  bool show = false; // password fields: eye button shows the typed text
+  @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      obscureText: obscure,
-      maxLines: maxLines,
-      maxLength: maxLength,
-      onChanged: onChanged,
-      decoration: InputDecoration(labelText: label, hintText: hint, counterText: ''),
+      controller: widget.controller,
+      keyboardType: widget.keyboard,
+      obscureText: widget.obscure && !show,
+      maxLines: widget.maxLines,
+      maxLength: widget.maxLength,
+      onChanged: widget.onChanged,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.hint,
+        counterText: '',
+        suffixIcon: widget.obscure
+            ? IconButton(
+                tooltip: show ? context.t('ဖျောက်မည်', 'Hide password') : context.t('ပြမည်', 'Show password'),
+                onPressed: () => setState(() => show = !show),
+                icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+              )
+            : null,
+      ),
     ),
   );
 }

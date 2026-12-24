@@ -5,6 +5,7 @@ import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../common/legal.dart';
+import '../common/password.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -178,6 +179,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPage())),
                 ),
                 link(Icons.swap_horiz_rounded, context.t('ဝယ်သူ/ရောင်းသူ ပြောင်းရန်', 'Switch buyer / seller'), () => s.chooseRole(null)),
+                link(
+                  Icons.lock_outline_rounded,
+                  context.t('စကားဝှက် ပြောင်းရန်', 'Change password'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordPage())),
+                ),
                 link(Icons.logout_rounded, context.t('ထွက်မည်', 'Log out'), s.logOut),
                 link(Icons.delete_forever_outlined, context.t('အကောင့်ဖျက်မည်', 'Delete my account'), () async {
                   if (await confirm(

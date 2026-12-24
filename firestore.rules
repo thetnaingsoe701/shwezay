@@ -83,6 +83,11 @@ service cloud.firestore {
       allow create: if signedIn();
       allow update: if isAdmin() || (signedIn() && changed().hasOnly(['extraCities']));
     }
+    // Set by the adminResetPassword function after a password reset; the user removes it
+    // after choosing their own password.
+    match /pwReset/{u} {
+      allow read, delete: if signedIn() && u == uid();
+    }
     match /settings/admin {
       allow read, write: if isAdmin();
     }

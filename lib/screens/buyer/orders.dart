@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_state.dart';
 import '../../data/models.dart';
@@ -138,7 +139,25 @@ class _OrderPageState extends State<OrderPage> {
           Section(
             children: [
               if (seller) ...[
-                KV(context.t('ဝယ်သူ', 'Buyer'), '${o.buyerName} · ${o.buyerPhone}'),
+                KV(context.t('ဝယ်သူ', 'Buyer'), o.buyerName),
+                if (o.buyerPhone.isNotEmpty && o.buyerPhone != '—')
+                  Row(
+                    children: [
+                      Expanded(child: KV(context.t('ဖုန်း', 'Phone'), o.buyerPhone)),
+                      if (validPhone(o.buyerPhone)) ...[
+                        IconButton(
+                          tooltip: context.t('ဖုန်းခေါ်မည်', 'Call'),
+                          onPressed: () => launchUrl(Uri.parse('tel:${normPhone(o.buyerPhone)}')).catchError((_) => false),
+                          icon: const Icon(Icons.call_outlined),
+                        ),
+                        IconButton(
+                          tooltip: context.t('ကူးမည်', 'Copy'),
+                          onPressed: () => copyText(context, normPhone(o.buyerPhone)),
+                          icon: const Icon(Icons.copy_rounded),
+                        ),
+                      ],
+                    ],
+                  ),
                 if (o.buyerRefund.isNotEmpty) KV(context.t('ငွေပြန်အမ်းရန် wallet', 'Refund wallet'), o.buyerRefund),
                 if (o.buyerKpayQr != null || o.buyerWaveQr != null)
                   Padding(

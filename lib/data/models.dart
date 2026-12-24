@@ -606,6 +606,7 @@ class Buyer {
   String refundWave;
   String? refundKpayQr;
   String? refundWaveQr;
+  String contactPhone; // last phone given at checkout (for email accounts)
 
   Buyer({
     required this.id,
@@ -619,6 +620,7 @@ class Buyer {
     this.refundWave = '',
     this.refundKpayQr,
     this.refundWaveQr,
+    this.contactPhone = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -633,6 +635,7 @@ class Buyer {
     'refundWave': refundWave,
     'refundKpayQr': refundKpayQr,
     'refundWaveQr': refundWaveQr,
+    'contactPhone': contactPhone,
   };
   factory Buyer.fromJson(Map<String, dynamic> j) => Buyer(
     id: j['id'],
@@ -646,6 +649,7 @@ class Buyer {
     refundWave: j['refundWave'] ?? '',
     refundKpayQr: j['refundKpayQr'],
     refundWaveQr: j['refundWaveQr'],
+    contactPhone: j['contactPhone'] ?? '',
   );
 }
 

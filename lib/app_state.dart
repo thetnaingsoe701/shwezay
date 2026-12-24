@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,6 +91,9 @@ class AppState extends ChangeNotifier {
   // ---------- lookups ----------
   Buyer? get me => buyers.where((b) => b.id == buyerId).firstOrNull;
   Seller? get myShop => sellers.where((s) => s.id == sellerId).firstOrNull;
+
+  /// True after an admin password reset, until the user chooses their own password (real app only).
+  bool mustChangePw = false;
   Seller? seller(String id) => sellers.where((s) => s.id == id).firstOrNull;
   Product? product(String id) => products.where((p) => p.id == id).firstOrNull;
   Order? order(String id) => orders.where((o) => o.id == id).firstOrNull;
@@ -565,12 +569,14 @@ class AppState extends ChangeNotifier {
     required String city,
     required String address,
     required PayMethod method,
+    String phone = '',
     String? proof,
     String txn = '',
     bool gate = false,
   }) {
     final lines = cartFor(s.id);
     if (lines.isEmpty) return (null, const Msg('ပစ္စည်းမရှိပါ', 'Nothing to pay for'));
+    if (!validPhone(phone)) return (null, const Msg('ဆက်သွယ်ရန် ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Please enter a valid contact phone number'));
     if (!pickup && address.trim().isEmpty) return (null, const Msg('လိပ်စာ ထည့်ပါ', 'Please enter your address'));
     final cash = method == PayMethod.cod || method == PayMethod.shop;
     if (!cash && proof == null) {
@@ -599,11 +605,12 @@ class AppState extends ChangeNotifier {
       return (null, const Msg('ဤရောင်းသူသည် ဤမြို့သို့ ဤနည်းဖြင့် မပို့ပါ', 'This seller does not deliver to this city this way'));
     }
     final b = me!;
+    b.contactPhone = prettyPhone(phone);
     final o = Order(
       id: _nextOrderId(),
       buyerId: b.id,
       buyerName: b.name,
-      buyerPhone: b.phone.isNotEmpty ? b.phone : b.email,
+      buyerPhone: prettyPhone(phone),
       buyerRefund: [if (b.refundKpay.isNotEmpty) 'KBZPay ${b.refundKpay}', if (b.refundWave.isNotEmpty) 'WavePay ${b.refundWave}'].join(' · '),
       buyerKpayQr: b.refundKpayQr,
       buyerWaveQr: b.refundWaveQr,
@@ -1045,7 +1052,20 @@ class AppState extends ChangeNotifier {
         if (d.exists) buyers = [Buyer.fromJson(d.data()!)];
       } catch (_) {}
     }
+    if (buyerId != null || sellerId != null) await _checkPwReset();
     _subscribe();
+  }
+
+  /// Reads the flag that the adminResetPassword function sets after giving a temporary password.
+  Future<void> _checkPwReset() async {
+    final u = Cloud.user;
+    if (u == null) {
+      mustChangePw = false;
+      return;
+    }
+    try {
+      mustChangePw = (await Cloud.db.collection('pwReset').doc(u.uid).get()).exists;
+    } catch (_) {}
   }
 
   bool _isAdmin(User u) => u.email?.toLowerCase() == adminEmail && u.emailVerified;
@@ -1254,12 +1274,91 @@ class AppState extends ChangeNotifier {
         role = Role.buyer;
       }
       adminIn = false;
+      await _checkPwReset();
       _subscribe();
       notifyListeners();
       _save();
       return null;
     } catch (e) {
       return _authMsg(e);
+    }
+  }
+
+  /// Changes the signed-in user's password. [current] is the old (or temporary) password.
+  Future<Msg?> changePassword(String current, String next) async {
+    if (!live) {
+      final acc = role == Role.seller ? myShop : null;
+      final b = role == Role.seller ? null : me;
+      if (acc == null && b == null) return _noAccount;
+      if ((acc?.password ?? b!.password) != current) return _badPw;
+      if (acc != null) acc.password = next;
+      if (b != null) b.password = next;
+      mustChangePw = false;
+      changed();
+      return null;
+    }
+    final u = Cloud.auth.currentUser;
+    if (u == null || u.email == null) return _noAccount;
+    try {
+      await u.reauthenticateWithCredential(EmailAuthProvider.credential(email: u.email!, password: current));
+      await u.updatePassword(next);
+      if (mustChangePw) {
+        try {
+          await Cloud.db.collection('pwReset').doc(u.uid).delete();
+        } catch (_) {}
+      }
+      mustChangePw = false;
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return _authMsg(e);
+    }
+  }
+
+  static String _tempPw() {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    final r = Random.secure();
+    return List.generate(6, (_) => chars[r.nextInt(chars.length)]).join();
+  }
+
+  /// Admin: gives a user a new temporary password. [login] is their phone number or email.
+  /// Returns the password to send them; they choose their own after logging in.
+  Future<(String?, Msg?)> adminResetPassword(String login) async {
+    final v = login.trim();
+    final isEmail = v.contains('@');
+    if (!live) {
+      final pw = _tempPw();
+      var found = false;
+      for (final s in sellers.where((x) => _matches(x.phone, x.email, byPhone: !isEmail, value: v))) {
+        s.password = pw;
+        found = true;
+      }
+      for (final b in buyers.where((x) => _matches(x.phone, x.email, byPhone: !isEmail, value: v))) {
+        b.password = pw;
+        found = true;
+      }
+      if (!found) return (null, const Msg('ဤ ဖုန်း/email ဖြင့် အကောင့် မတွေ့ပါ', 'No account with this phone or email'));
+      changed();
+      return (pw, null);
+    }
+    try {
+      final r = await FirebaseFunctions.instanceFor(
+        region: 'asia-southeast1',
+      ).httpsCallable('adminResetPassword').call({'login': isEmail ? v.toLowerCase() : Cloud.phoneLogin(normPhone(v))});
+      return ((r.data as Map)['password'] as String, null);
+    } on FirebaseFunctionsException catch (e) {
+      return (
+        null,
+        switch (e.code) {
+          'not-found' when e.message == 'No account' => const Msg('ဤ ဖုန်း/email ဖြင့် အကောင့် မတွေ့ပါ', 'No account with this phone or email'),
+          'not-found' => const Msg('Server function မတပ်ဆင်ရသေးပါ', 'The server function is not set up yet'),
+          'permission-denied' => const Msg('အက်ဒမင်သာ လုပ်နိုင်သည်', 'Only the admin can do this'),
+          'failed-precondition' => const Msg('အက်ဒမင်အကောင့်အတွက် မရပါ', 'Not for the admin account'),
+          _ => Msg('မအောင်မြင်ပါ (${e.code})', 'Something went wrong (${e.code})'),
+        },
+      );
+    } catch (e) {
+      return (null, _authMsg(e));
     }
   }
 
@@ -1327,6 +1426,7 @@ class AppState extends ChangeNotifier {
     buyerId = null;
     sellerId = null;
     adminIn = false;
+    mustChangePw = false;
     orders = [];
     buyers = [];
     reports = [];

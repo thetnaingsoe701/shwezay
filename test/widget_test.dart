@@ -90,7 +90,16 @@ void main() {
     expect(s.logIn(asSeller: false, byPhone: true, id: '09450123456', password: 'demo123'), isNull);
     s.cart.clear();
     expect(s.addToCart(redmi, 1, '128GB', 'Black'), isNull);
-    final (o, err) = s.placeOrder(s: s.seller('s2')!, pickup: false, city: 'Mandalay', address: 'x', method: PayMethod.kpay, proof: 'sample', txn: '123456');
+    final (o, err) = s.placeOrder(
+      s: s.seller('s2')!,
+      pickup: false,
+      city: 'Mandalay',
+      address: 'x',
+      phone: '09450123456',
+      method: PayMethod.kpay,
+      proof: 'sample',
+      txn: '123456',
+    );
     expect(err, isNull);
     expect(o!.items.first.price, 460000);
     expect(o.total, 460000 + 4000);
@@ -99,7 +108,7 @@ void main() {
   test('buyer places a pickup order and seller hands over with the code', () async {
     final s = await fresh();
     expect(s.logIn(asSeller: false, byPhone: true, id: '၀၉ ၄၅၀ ၁၂၃ ၄၅၆', password: 'demo123'), isNull);
-    final (o, err) = s.placeOrder(s: s.seller('s1')!, pickup: true, city: 'Yangon', address: '', method: PayMethod.shop);
+    final (o, err) = s.placeOrder(s: s.seller('s1')!, pickup: true, city: 'Yangon', address: '', phone: '09450123456', method: PayMethod.shop);
     expect(err, isNull);
     expect(o!.total, 12000);
     expect(o.status, OrderStatus.confirmed);
@@ -113,7 +122,7 @@ void main() {
     final s = await fresh();
     s.logIn(asSeller: false, byPhone: false, id: 'aung@example.com', password: 'demo123');
     final sel = s.seller('s1')!;
-    final (_, err) = s.placeOrder(s: sel, pickup: false, city: 'Yangon', address: 'x', method: PayMethod.kpay);
+    final (_, err) = s.placeOrder(s: sel, pickup: false, city: 'Yangon', address: 'x', phone: '09450123456', method: PayMethod.kpay);
     expect(err, isNotNull);
     final o = s.order('SZ-1041')!;
     expect(s.updateProof(o, 'sample', '123999'), isNull);
@@ -149,5 +158,30 @@ void main() {
     expect(find.text('Shop'), findsOneWidget);
     expect(find.text('Sell on Zaeelink'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1)); // let the save timer finish
+  });
+
+  test('admin resets a password; user logs in with it and changes it', () async {
+    final s = await fresh();
+    final (pw, err) = await s.adminResetPassword('09 777 111 222');
+    expect(err, isNull);
+    expect(pw, hasLength(6));
+    s.chooseRole(Role.seller);
+    expect(s.logIn(asSeller: true, byPhone: true, id: '09777111222', password: 'demo123'), isNotNull);
+    expect(s.logIn(asSeller: true, byPhone: true, id: '09777111222', password: pw!), isNull);
+    expect(await s.changePassword('wrong1', 'newpass1'), isNotNull);
+    expect(await s.changePassword(pw, 'newpass1'), isNull);
+    expect(s.logIn(asSeller: true, byPhone: true, id: '09777111222', password: 'newpass1'), isNull);
+    final (_, none) = await s.adminResetPassword('nobody@example.com');
+    expect(none, isNotNull);
+  });
+
+  test('orders need a contact phone', () async {
+    final s = await fresh();
+    s.logIn(asSeller: false, byPhone: true, id: '09450123456', password: 'demo123');
+    final (_, err) = s.placeOrder(s: s.seller('s1')!, pickup: true, city: 'Yangon', address: '', method: PayMethod.shop);
+    expect(err, isNotNull);
+    final (o, ok) = s.placeOrder(s: s.seller('s1')!, pickup: true, city: 'Yangon', address: '', phone: '09 260 111 222', method: PayMethod.shop);
+    expect(ok, isNull);
+    expect(o!.buyerPhone, '09 260 111 222');
   });
 }

@@ -1,0 +1,40 @@
+name: deploy-firebase
+
+# Deploys the server function (functions/) and the Firestore rules (firestore.rules) to project "zaeelink".
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a Google Cloud service account
+# with the roles "Editor" and "Service Account User".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/deploy-firebase.yml']
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secret
+        id: key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT secret is not set, so nothing was deployed."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: google-github-actions/auth@v2
+        if: steps.key.outputs.ok == 'true'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+      - name: Deploy
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          npm ci --prefix functions
+          npx --yes firebase-tools@latest deploy --only functions,firestore:rules --project zaeelink --force --non-interactive
