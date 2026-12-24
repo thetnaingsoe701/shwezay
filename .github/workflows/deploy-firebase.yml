@@ -38,14 +38,6 @@ jobs:
         run: |
           npm ci --prefix functions
           npx --yes firebase-tools@latest deploy --only functions,firestore:rules --project zaeelink --force --non-interactive
-      - uses: google-github-actions/setup-gcloud@v2
-        if: steps.key.outputs.ok == 'true'
-      - name: Let the app call the function (the function itself allows only the admin)
-        if: steps.key.outputs.ok == 'true'
-        run: |
-          gcloud run services add-iam-policy-binding adminresetpassword --project zaeelink --region asia-southeast1 \
-            --member=allUsers --role=roles/run.invoker --quiet
-          sleep 20
       - name: Check the app can reach the function
         if: steps.key.outputs.ok == 'true'
         run: |
