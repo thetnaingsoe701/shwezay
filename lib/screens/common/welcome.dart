@@ -62,8 +62,15 @@ class LanguagePicker extends StatelessWidget {
   }
 }
 
-class Welcome extends StatelessWidget {
+class Welcome extends StatefulWidget {
   const Welcome({super.key});
+  @override
+  State<Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<Welcome> {
+  int logoTaps = 0; // real app: the Admin link shows after 5 taps on the logo
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
@@ -104,7 +111,7 @@ class Welcome extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Logo(size: 48),
+                GestureDetector(onTap: () => setState(() => logoTaps++), child: const Logo(size: 48)),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
@@ -149,13 +156,14 @@ class Welcome extends StatelessWidget {
               tone: Tone.ok,
             ),
             const SizedBox(height: 16),
-            Center(
-              child: TextButton.icon(
-                onPressed: () => s.chooseRole(Role.admin),
-                icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
-                label: Text(s.live ? context.t('အက်ဒမင်', 'Admin') : context.t('အက်ဒမင် (demo)', 'Admin (demo)')),
+            if (!s.live || logoTaps >= 5)
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => s.chooseRole(Role.admin),
+                  icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+                  label: Text(s.live ? context.t('အက်ဒမင်', 'Admin') : context.t('အက်ဒမင် (demo)', 'Admin (demo)')),
+                ),
               ),
-            ),
             if (!s.live)
               Center(
                 child: TextButton(
