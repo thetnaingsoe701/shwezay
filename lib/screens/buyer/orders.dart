@@ -144,7 +144,7 @@ class _OrderPageState extends State<OrderPage> {
                   Row(
                     children: [
                       Expanded(child: KV(context.t('ဖုန်း', 'Phone'), o.buyerPhone)),
-                      if (validPhone(o.buyerPhone)) ...[
+                      if (looksLikePhone(o.buyerPhone)) ...[
                         IconButton(
                           tooltip: context.t('ဖုန်းခေါ်မည်', 'Call'),
                           onPressed: () => launchUrl(Uri.parse('tel:${normPhone(o.buyerPhone)}')).catchError((_) => false),

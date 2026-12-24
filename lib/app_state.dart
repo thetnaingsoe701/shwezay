@@ -783,7 +783,7 @@ class AppState extends ChangeNotifier {
   }
 
   Msg? saveWallet(String kind, String phone, String name) {
-    if (!validPhone(phone)) return const Msg('Wallet နံပါတ်ကို 09 ဖြင့် စပါ', 'Wallet number must start with 09');
+    if (!validPhone(phone)) return const Msg('Wallet ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Enter a correct wallet phone number');
     if (name.trim().isEmpty) return const Msg('အကောင့်အမည် ထည့်ပါ', 'Enter the account name');
     final s = myShop!;
     final old = s.wallet(kind);
@@ -857,7 +857,7 @@ class AppState extends ChangeNotifier {
   }
 
   Msg? saveContact({required String viber, required bool showViber, required String fb, required bool showFb}) {
-    if (viber.isNotEmpty && !validPhone(viber)) return const Msg('Viber နံပါတ်ကို 09 ဖြင့် စပါ', 'Viber number must start with 09');
+    if (viber.isNotEmpty && !validPhone(viber)) return const Msg('Viber ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Enter a correct Viber phone number');
     if ((showViber && viber.isEmpty) || (showFb && fb.trim().isEmpty)) {
       return const Msg('ပြမည်ဆိုလျှင် နံပါတ်/link ထည့်ပါ', 'Add the number or link before showing it');
     }

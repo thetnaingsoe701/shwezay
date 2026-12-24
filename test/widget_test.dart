@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shwezay/app_state.dart';
+import 'package:shwezay/l10n.dart';
 import 'package:shwezay/data/models.dart';
 import 'package:shwezay/main.dart';
 
@@ -183,5 +184,26 @@ void main() {
     final (o, ok) = s.placeOrder(s: s.seller('s1')!, pickup: true, city: 'Yangon', address: '', phone: '09 260 111 222', method: PayMethod.shop);
     expect(ok, isNull);
     expect(o!.buyerPhone, '09 260 111 222');
+  });
+
+  test('Myanmar mobile numbers must match an operator range', () {
+    for (final ok in [
+      '09450123456',
+      '09 777 111 222',
+      '09250444818',
+      '092012345',
+      '09791234567',
+      '09961234567',
+      '09691234567',
+      '0973123456',
+      '+959450123456',
+      '+6591234567',
+    ]) {
+      expect(validPhone(ok), isTrue, reason: ok);
+    }
+    for (final bad in ['09111111111', '0912345678', '09777777777', '0961234567', '0945012', '09501234567', '09931234567', '+0123']) {
+      expect(validPhone(bad), isFalse, reason: bad);
+    }
+    expect(looksLikePhone('0912345678'), isTrue);
   });
 }

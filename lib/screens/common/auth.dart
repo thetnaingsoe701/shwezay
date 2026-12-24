@@ -58,8 +58,10 @@ class _AuthScreenState extends State<AuthScreen> {
     if (signUp && name.text.trim().isEmpty) {
       return widget.asSeller ? const Msg('ဆိုင်အမည် ထည့်ပါ', 'Enter your shop name') : const Msg('အမည် ထည့်ပါ', 'Enter your name');
     }
-    if (byPhone && !validPhone(fullPhone)) {
-      return const Msg('ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Enter a correct phone number');
+    if (byPhone && !(signUp ? validPhone(fullPhone) : looksLikePhone(fullPhone))) {
+      return cc == '+95'
+          ? const Msg('မြန်မာ မိုဘိုင်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (09…)', 'Enter a correct Myanmar mobile number (09…)')
+          : const Msg('ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Enter a correct phone number');
     }
     if (!byPhone && !RegExp(r'^\S+@\S+\.\S+$').hasMatch(email.text.trim())) return const Msg('Email မှန်ကန်စွာ ထည့်ပါ', 'Enter a valid email');
     if (password.text.length < 6) return const Msg('စကားဝှက် အနည်းဆုံး ၆ လုံး', 'Password needs 6+ characters');

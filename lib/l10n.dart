@@ -39,7 +39,32 @@ String normPhone(String x) {
 }
 
 /// Myanmar 09... numbers, or any international number written with + (e.g. +65 for Singapore testers).
-bool validPhone(String x) => RegExp(r'^09\d{7,9}$').hasMatch(normPhone(x)) || RegExp(r'^\+\d{8,15}$').hasMatch(normPhone(x));
+/// Loose check (log in, old data): 09 + 7 to 9 digits, or an international +number.
+bool looksLikePhone(String x) => RegExp(r'^09\d{7,9}$').hasMatch(normPhone(x)) || RegExp(r'^\+\d{8,15}$').hasMatch(normPhone(x));
+
+/// Strict check for new numbers. Myanmar mobiles must match an operator range and length
+/// (counting the leading 09; sources: Wikipedia "Telephone numbers in Myanmar" and operator ranges):
+/// MPT 092x (9 digits; 0925/0926 11), 094x (10-11), 095x (9), 0973 (10), 098x (9 or 11), 0991 (10);
+/// MEC 093x (10-11); Mytel 0965-0969 (11); ATOM 0974-0979 (11); Ooredoo 0994-0999 (11).
+/// Also rejects numbers whose last 7 digits are all the same (e.g. 09 777 777 777).
+bool validPhone(String x) {
+  final v = normPhone(x);
+  if (v.startsWith('+')) return RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(v);
+  if (!RegExp(r'^09\d{7,9}$').hasMatch(v)) return false;
+  if (RegExp(r'(\d)\1{6}$').hasMatch(v)) return false;
+  final n = v.length, a = v[2], b = v[3];
+  return switch (a) {
+    '2' => n == 9 || (n == 11 && (b == '5' || b == '6')),
+    '3' => n == 10 || n == 11,
+    '4' => n == 10 || n == 11,
+    '5' => n == 9,
+    '6' => n == 11 && '56789'.contains(b),
+    '7' => (b == '3' && n == 10) || ('456789'.contains(b) && n == 11),
+    '8' => n == 9 || n == 11,
+    '9' => (b == '1' && n == 10) || ('456789'.contains(b) && n == 11),
+    _ => false,
+  };
+}
 
 String prettyPhone(String x) {
   final v = normPhone(x);
