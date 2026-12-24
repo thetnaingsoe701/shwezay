@@ -39,7 +39,10 @@ jobs:
             rm -f android/app/upload-keystore.jks
             echo "::warning::Upload key secret is not valid (check KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS): debug signing"
           fi
-      - run: flutter build apk --release
+      # Build number = GitHub run number, so every upload to Google Play has a higher version code.
+      - run: |
+          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build appbundle --release --build-number=${{ github.run_number }}
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -48,3 +51,7 @@ jobs:
         with:
           name: zaeelink-apk
           path: build/zaeelink.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zaeelink-aab-for-google-play
+          path: build/app/outputs/bundle/release/app-release.aab
