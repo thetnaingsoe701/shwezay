@@ -17,7 +17,7 @@ const CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
  * data.login: the account's login email (a phone account's hidden email, see Cloud.phoneLogin).
  * The user must choose their own password after logging in with it (pwReset/{uid} flag).
  */
-exports.adminResetPassword = onCall(async (req) => {
+exports.adminResetPassword = onCall({ invoker: 'public' }, async (req) => {
   const t = req.auth && req.auth.token;
   if (!t || t.email !== ADMIN_EMAIL || t.email_verified !== true) {
     throw new HttpsError('permission-denied', 'Admin only');

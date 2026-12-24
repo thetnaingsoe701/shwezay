@@ -38,3 +38,9 @@ jobs:
         run: |
           npm ci --prefix functions
           npx --yes firebase-tools@latest deploy --only functions,firestore:rules --project zaeelink --force --non-interactive
+      - name: Check the app can reach the function
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          out=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' https://asia-southeast1-zaeelink.cloudfunctions.net/adminResetPassword)
+          echo "$out" | head -c 300; echo
+          echo "$out" | grep -q "Admin only" || { echo "::error::The function is not reachable from the app yet"; exit 1; }
