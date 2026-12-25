@@ -1,13 +1,14 @@
 name: deploy-firebase
 
-# Deploys the server function (functions/) and the Firestore rules (firestore.rules) to project "zaeelink".
+# Deploys the server function (functions/), the Firestore rules (firestore.rules) and the website
+# (hosting/: privacy policy + delete-account pages at https://zaeelink.web.app) to project "zaeelink".
 # Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a Google Cloud service account
 # with the roles "Editor" and "Service Account User".
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/deploy-firebase.yml']
+    paths: ['functions/**', 'hosting/**', 'firestore.rules', 'firebase.json', '.github/workflows/deploy-firebase.yml']
 
 jobs:
   deploy:
@@ -37,10 +38,17 @@ jobs:
         if: steps.key.outputs.ok == 'true'
         run: |
           npm ci --prefix functions
-          npx --yes firebase-tools@latest deploy --only functions,firestore:rules --project zaeelink --force --non-interactive
+          npx --yes firebase-tools@latest deploy --only functions,firestore:rules,hosting --project zaeelink --force --non-interactive
       - name: Check the app can reach the function
         if: steps.key.outputs.ok == 'true'
         run: |
           out=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' https://asia-southeast1-zaeelink.cloudfunctions.net/adminResetPassword)
           echo "$out" | head -c 300; echo
           echo "$out" | grep -q "Admin only" || { echo "::error::The function is not reachable from the app yet"; exit 1; }
+      - name: Check the website is live
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          for p in privacy delete-account; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://zaeelink.web.app/$p)
+            echo "$p: $code"; [ "$code" = 200 ] || { echo "::error::https://zaeelink.web.app/$p is not live"; exit 1; }
+          done

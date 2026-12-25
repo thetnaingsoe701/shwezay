@@ -89,12 +89,12 @@ class PrivacyPage extends StatelessWidget {
       context.t('ဖျက်ခြင်း', 'Deleting your data'),
       [
         context.t(
-          'Me > အကောင့်ဖျက်မည် ဖြင့် အချိန်မရွေး ဖျက်နိုင်သည်။ ပြီးဆုံးသော အော်ဒါ မှတ်တမ်းကို ငြင်းခုံမှုအတွက် ၁ နှစ် သိမ်းထားပါမည် (နမူနာ စည်းကမ်း)။',
-          'Delete anytime from Me > Delete my account. Completed order records are kept 1 year for disputes (sample rule).',
+          'Me > အကောင့်ဖျက်မည် ဖြင့် အချိန်မရွေး ဖျက်နိုင်သည်။ ပြီးဆုံးသော အော်ဒါ မှတ်တမ်းကို ငြင်းခုံမှုအတွက် အများဆုံး ၁ နှစ် သိမ်းထားပြီးမှ ဖျက်ပါမည်။',
+          'Delete anytime from Me > Delete my account. Completed order records are kept up to 1 year for disputes, then deleted.',
         ),
       ],
     ),
-    (context.t('ဆက်သွယ်ရန်', 'Contact'), ['support@shwezay.example · 09 000 000 000 (sample)']),
+    (context.t('ဆက်သွယ်ရန်', 'Contact'), ['thetnaingsoe701@gmail.com', context.t('Me > အကူအညီ', 'Me > Help'), 'https://zaeelink.web.app/privacy']),
   ]);
 }
 
