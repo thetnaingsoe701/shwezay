@@ -469,6 +469,7 @@ class _Rules extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const _SupportNumber(),
         Section(
           title: context.t('ငွေကြေး စည်းမျဉ်း', 'Money rules'),
           children: bullets([
@@ -524,4 +525,36 @@ class _Rules extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Admin sets the help phone/Viber number that users see on "Forgot password" and in Help.
+class _SupportNumber extends StatefulWidget {
+  const _SupportNumber();
+  @override
+  State<_SupportNumber> createState() => _SupportNumberState();
+}
+
+class _SupportNumberState extends State<_SupportNumber> {
+  late final c = TextEditingController(text: AppScope.read(context).supportPhone);
+  @override
+  Widget build(BuildContext context) => Section(
+    title: context.t('အကူအညီ ဖုန်း / Viber', 'Help phone / Viber'),
+    children: [
+      Text(
+        context.t('စကားဝှက်မေ့သူများနှင့် အကူအညီလိုသူများ ဤနံပါတ်ကို မြင်ရပါမည်။', 'Users see this number on "Forgot password" and in Help.'),
+        style: const TextStyle(color: Brand.muted),
+      ),
+      const SizedBox(height: 8),
+      Field(context.t('ဖုန်းနံပါတ် (09… သို့မဟုတ် +65…)', 'Phone number (09… or +65…)'), c, keyboard: TextInputType.phone),
+      Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton(
+          onPressed: () {
+            if (okOr(context, AppScope.read(context).setSupportPhone(c.text))) toast(context, context.t('သိမ်းပြီး', 'Saved'));
+          },
+          child: Text(context.t('သိမ်းမည်', 'Save')),
+        ),
+      ),
+    ],
+  );
 }

@@ -229,11 +229,25 @@ class _AuthScreenState extends State<AuthScreen> {
                   TextButton(
                     onPressed: () async {
                       if (byPhone) {
-                        toast(
-                          context,
-                          context.t(
-                            'ဖုန်းဖြင့်ဖွင့်ထားသော အကောင့်၏ စကားဝှက် ပြန်ယူရန် Zaeelink အကူအညီ (Help) သို့ ဆက်သွယ်ပါ။',
-                            'For a phone account, contact Zaeelink help to reset your password.',
+                        await showDialog<void>(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: Text(context.t('စကားဝှက် မေ့နေပါသလား', 'Forgot password?')),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.t(
+                                    'Zaeelink ကို ဆက်သွယ်ပါ။ သင့်အကောင့် ဟုတ်မဟုတ် စစ်ပြီး ယာယီ စကားဝှက် ပို့ပေးပါမည်။',
+                                    'Contact Zaeelink. We check it is your account, then send you a temporary password.',
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                const SupportContact(),
+                              ],
+                            ),
+                            actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.t('ပိတ်မည်', 'Close')))],
                           ),
                         );
                         return;

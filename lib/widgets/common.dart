@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../data/catalog.dart';
+import '../data/cloud.dart';
 import '../data/models.dart';
 import '../l10n.dart';
 import '../theme.dart';
@@ -637,3 +639,39 @@ List<Widget> payTags(BuildContext c, Seller s) => [
   if (s.cod) const Tag('COD', colour: Color(0xFF8A6100)),
   if (s.pickup) Tag(c.t('ကိုယ်တိုင်လာယူ', 'Self-collection'), colour: Brand.green),
 ];
+
+/// Zaeelink help number with Call and Viber buttons (admin sets it in Admin > Rules).
+class SupportContact extends StatelessWidget {
+  const SupportContact({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).supportPhone;
+    if (p.isEmpty) {
+      return Text(context.t('အကူအညီ ဖုန်းနံပါတ် မကြာမီ ထည့်ပါမည်', 'The help number will be added soon'), style: const TextStyle(color: Brand.muted));
+    }
+    final intl = Cloud.e164(normPhone(p));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Viber / ${context.t('ဖုန်း', 'Phone')}: $p', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => launchUrl(Uri.parse('tel:$intl')).catchError((_) => false),
+              icon: const Icon(Icons.call_outlined, size: 18),
+              label: Text(context.t('ဖုန်းခေါ်မည်', 'Call')),
+            ),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  launchUrl(Uri.parse('viber://chat?number=${Uri.encodeComponent(intl)}'), mode: LaunchMode.externalApplication).catchError((_) => false),
+              icon: const Icon(Icons.chat_outlined, size: 18),
+              label: const Text('Viber'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

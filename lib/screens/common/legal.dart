@@ -510,10 +510,7 @@ class HelpPage extends StatelessWidget {
             ),
           ],
         ),
-        Section(
-          title: context.t('Zaeelink ကို ဆက်သွယ်ရန်', 'Contact Zaeelink'),
-          children: [Text('Viber / ${context.t('ဖုန်း', 'Phone')}: 09 000 000 000 (sample)')],
-        ),
+        Section(title: context.t('Zaeelink ကို ဆက်သွယ်ရန်', 'Contact Zaeelink'), children: const [SupportContact()]),
         Section(
           title: context.t('Zaeelink က ဘယ်တော့မှ မတောင်းသည်များ', 'Zaeelink will never ask for'),
           children: [

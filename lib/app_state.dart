@@ -62,6 +62,7 @@ class AppState extends ChangeNotifier {
   List<CartLine> cart = [];
   List<Report> reports = [];
   List<Invoice> invoices = [];
+  String supportPhone = ''; // Zaeelink help phone/Viber, set by admin
   bool feesOn = false; // listing fee; off = selling is free (admin turns it on later)
   List<String> closedMonths = [];
   List<String> extraCities = []; // cities sellers typed that are not in the built-in list
@@ -223,6 +224,7 @@ class AppState extends ChangeNotifier {
     'reports': reports.map((e) => e.toJson()).toList(),
     'invoices': invoices.map((e) => e.toJson()).toList(),
     'feesOn': feesOn,
+    'supportPhone': supportPhone,
     'closedMonths': closedMonths,
     'extraCities': extraCities,
     'deletedThisMonth': deletedThisMonth,
@@ -248,6 +250,7 @@ class AppState extends ChangeNotifier {
     reports = list('reports', Report.fromJson);
     invoices = list('invoices', Invoice.fromJson);
     feesOn = j['feesOn'] ?? false;
+    supportPhone = j['supportPhone'] ?? '';
     closedMonths = List<String>.from(j['closedMonths'] ?? []);
     extraCities = List<String>.from(j['extraCities'] ?? []);
     deletedThisMonth = Map<String, int>.from(j['deletedThisMonth'] ?? {});
@@ -965,6 +968,14 @@ class AppState extends ChangeNotifier {
     changed();
   }
 
+  /// Admin: the help number shown on "Forgot password" and in Help. Empty hides it.
+  Msg? setSupportPhone(String v) {
+    if (v.trim().isNotEmpty && !looksLikePhone(v)) return const Msg('ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ', 'Enter a correct phone number');
+    supportPhone = v.trim().isEmpty ? '' : prettyPhone(v);
+    changed();
+    return null;
+  }
+
   void setFeesOn(bool on) {
     feesOn = on;
     if (!on) {
@@ -1144,6 +1155,7 @@ class AppState extends ChangeNotifier {
         final a = docs['app'];
         if (a != null) {
           feesOn = a['feesOn'] ?? false;
+          supportPhone = a['supportPhone'] ?? '';
           extraCities = List<String>.from(a['extraCities'] ?? []);
         }
         final m = docs['admin'];
@@ -1178,7 +1190,7 @@ class AppState extends ChangeNotifier {
       'reports': {for (final r in reports) r.id: r.toJson()},
       'invoices': {for (final i in invoices) '${i.sellerId}_${i.month}': i.toJson()},
       'settings': {
-        'app': {'feesOn': feesOn, 'extraCities': extraCities},
+        'app': {'feesOn': feesOn, 'extraCities': extraCities, if (adminIn || supportPhone.isNotEmpty) 'supportPhone': supportPhone},
         if (adminIn) 'admin': {'closedMonths': closedMonths, 'deletedThisMonth': deletedThisMonth, 'adminChecks': adminChecks},
       },
     });
