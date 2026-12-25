@@ -172,6 +172,9 @@ void main() {
     expect(await s.changePassword('wrong1', 'newpass1'), isNotNull);
     expect(await s.changePassword(pw, 'newpass1'), isNull);
     expect(s.logIn(asSeller: true, byPhone: true, id: '09777111222', password: 'newpass1'), isNull);
+    final (byId, idErr) = await s.adminResetPassword('', uid: s.sellers.first.id);
+    expect(idErr, isNull);
+    expect(byId, hasLength(6));
     final (_, none) = await s.adminResetPassword('nobody@example.com');
     expect(none, isNotNull);
   });

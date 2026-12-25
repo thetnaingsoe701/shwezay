@@ -14,6 +14,7 @@ const CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 /**
  * Admin only. Gives a user a new temporary password.
+ * data.uid: the account's id (a seller's shop id), or
  * data.login: the account's login email (a phone account's hidden email, see Cloud.phoneLogin).
  * The user must choose their own password after logging in with it (pwReset/{uid} flag).
  */
@@ -22,17 +23,18 @@ exports.adminResetPassword = onCall({ invoker: 'public' }, async (req) => {
   if (!t || t.email !== ADMIN_EMAIL || t.email_verified !== true) {
     throw new HttpsError('permission-denied', 'Admin only');
   }
+  const uid = String((req.data && req.data.uid) || '').trim();
   const login = String((req.data && req.data.login) || '').trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(login)) throw new HttpsError('invalid-argument', 'Bad login');
-  if (login === ADMIN_EMAIL) throw new HttpsError('failed-precondition', 'Not for the admin account');
+  if (!uid && !/^\S+@\S+\.\S+$/.test(login)) throw new HttpsError('invalid-argument', 'Bad login');
 
   let user;
   try {
-    user = await admin.auth().getUserByEmail(login);
+    user = uid ? await admin.auth().getUser(uid) : await admin.auth().getUserByEmail(login);
   } catch (e) {
     if (e.code === 'auth/user-not-found') throw new HttpsError('not-found', 'No account');
     throw e;
   }
+  if ((user.email || '').toLowerCase() === ADMIN_EMAIL) throw new HttpsError('failed-precondition', 'Not for the admin account');
   let password = '';
   for (let i = 0; i < 6; i++) password += CHARS[crypto.randomInt(CHARS.length)];
 

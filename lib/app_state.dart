@@ -1323,17 +1323,17 @@ class AppState extends ChangeNotifier {
 
   /// Admin: gives a user a new temporary password. [login] is their phone number or email.
   /// Returns the password to send them; they choose their own after logging in.
-  Future<(String?, Msg?)> adminResetPassword(String login) async {
+  Future<(String?, Msg?)> adminResetPassword(String login, {String? uid}) async {
     final v = login.trim();
     final isEmail = v.contains('@');
     if (!live) {
       final pw = _tempPw();
       var found = false;
-      for (final s in sellers.where((x) => _matches(x.phone, x.email, byPhone: !isEmail, value: v))) {
+      for (final s in sellers.where((x) => uid != null ? x.id == uid : _matches(x.phone, x.email, byPhone: !isEmail, value: v))) {
         s.password = pw;
         found = true;
       }
-      for (final b in buyers.where((x) => _matches(x.phone, x.email, byPhone: !isEmail, value: v))) {
+      for (final b in buyers.where((x) => uid == null && _matches(x.phone, x.email, byPhone: !isEmail, value: v))) {
         b.password = pw;
         found = true;
       }
@@ -1344,7 +1344,7 @@ class AppState extends ChangeNotifier {
     try {
       final r = await FirebaseFunctions.instanceFor(
         region: 'asia-southeast1',
-      ).httpsCallable('adminResetPassword').call({'login': isEmail ? v.toLowerCase() : Cloud.phoneLogin(normPhone(v))});
+      ).httpsCallable('adminResetPassword').call(uid != null ? {'uid': uid} : {'login': isEmail ? v.toLowerCase() : Cloud.phoneLogin(normPhone(v))});
       return ((r.data as Map)['password'] as String, null);
     } on FirebaseFunctionsException catch (e) {
       return (

@@ -181,14 +181,24 @@ class _Sellers extends StatelessWidget {
               subtitle: Text(
                 '${s.city} · ${st.products.where((p) => p.sellerId == s.id).length} ${context.t('ပစ္စည်း', 'products')}${s.listingsPaused ? ' · ${context.t('တင်ခွင့်ခေတ္တပိတ်', 'listing paused')}' : ''}',
               ),
-              trailing: switch (s.status) {
-                SellerStatus.approved => TextButton(
-                  onPressed: () => st.suspend(s, true),
-                  child: Text(context.t('ပိတ်မည်', 'Suspend'), style: const TextStyle(color: Brand.red)),
-                ),
-                SellerStatus.suspended => TextButton(onPressed: () => st.suspend(s, false), child: Text(context.t('ပြန်ဖွင့်', 'Restore'))),
-                _ => Tag(context.t('ငြင်းထား', 'Rejected'), colour: Brand.muted),
-              },
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: context.t('စကားဝှက် ပြန်သတ်မှတ်ရန်', 'Reset password'),
+                    onPressed: () => showAdminResetPassword(context, seller: s),
+                    icon: const Icon(Icons.lock_reset_rounded),
+                  ),
+                  switch (s.status) {
+                    SellerStatus.approved => TextButton(
+                      onPressed: () => st.suspend(s, true),
+                      child: Text(context.t('ပိတ်မည်', 'Suspend'), style: const TextStyle(color: Brand.red)),
+                    ),
+                    SellerStatus.suspended => TextButton(onPressed: () => st.suspend(s, false), child: Text(context.t('ပြန်ဖွင့်', 'Restore'))),
+                    _ => Tag(context.t('ငြင်းထား', 'Rejected'), colour: Brand.muted),
+                  },
+                ],
+              ),
             ),
           ),
       ],
